@@ -39,3 +39,6 @@ playwright-report/
 test-results/
 coverage/
 *.tsbuildinfo
+
+# Uploaded floor plans (runtime)
+uploads/
