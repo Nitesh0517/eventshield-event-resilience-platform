@@ -13,7 +13,7 @@ export function useActiveEvent() {
     queryFn: eventsApi.list,
   });
 
-  const events = query.data || [];
+  const events = React.useMemo(() => query.data ?? [], [query.data]);
   const activeEvent: EventItem | undefined =
     events.find((e) => e.id === activeEventId) || events[0];
 

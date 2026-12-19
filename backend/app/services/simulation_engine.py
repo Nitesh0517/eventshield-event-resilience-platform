@@ -161,7 +161,9 @@ def run_simulation(event: Any, resources: list[Any], activities: list[Any], depe
         impact = raw_resource_impacts.get(r.id, 0.0)
         effective_impact = resource_impacts.get(r.id, 0.0)
         state = classify_impact(impact)
-        backup_active = r.category in activated_categories and effective_impact < 0.6
+        backup_active = r.id in activated_ids or (
+            (not r.is_backup) and r.id in target_ids and r.category in activated_categories and effective_impact < 0.6
+        )
         resource_states.append(
             {
                 "id": r.id,

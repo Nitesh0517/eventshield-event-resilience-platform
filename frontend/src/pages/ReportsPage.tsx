@@ -131,32 +131,32 @@ const ReportsInner: React.FC<{ eventId: number; eventName: string }> = ({ eventI
       />
 
       {aiSummary && (
-        <div className="panel-card border-[#F26A38]/40 bg-[#F26A38]/10 p-5 text-sm text-[#F0EDE5]">
-          <div className="mb-1 font-mono text-[10px] uppercase tracking-widest text-[#F26A38]">Executive Briefing Status</div>
+        <div className="panel-card border-[#C8794D]/40 bg-[#C8794D]/10 p-5 text-sm text-[#F4F0E8]">
+          <div className="mb-1 font-mono text-[10px] uppercase tracking-widest text-[#C8794D]">Executive Briefing Status</div>
           {aiSummary}
         </div>
       )}
 
       <div className="grid gap-4 md:grid-cols-3">
         <div className="panel-card p-5">
-          <div className="font-mono text-[10px] uppercase text-[#9AA8A8]">Overall Score</div>
-          <div className="mt-2 font-display text-4xl font-bold text-[#5F9990]">{rep.resilience.overall}</div>
+          <div className="font-mono text-[10px] uppercase text-[#A6A398]">Overall Score</div>
+          <div className="mt-2 font-display text-4xl font-bold text-[#718477]">{rep.resilience.overall}</div>
           <div className="mt-1"><StatusBadge label={rep.resilience.label} tone="operational" /></div>
         </div>
         <div className="panel-card p-5">
-          <div className="font-mono text-[10px] uppercase text-[#9AA8A8]">Venue Digital Twin</div>
-          <div className="mt-2 font-display text-2xl font-bold text-[#F0EDE5]">{rep.venue?.floors || 0} Floors · {rep.venue?.rooms?.length || 0} Rooms</div>
-          <div className="mt-1 text-xs text-[#9AA8A8]">{rep.venue?.objects_count || 0} placed objects</div>
+          <div className="font-mono text-[10px] uppercase text-[#A6A398]">Venue Digital Twin</div>
+          <div className="mt-2 font-display text-2xl font-bold text-[#F4F0E8]">{rep.venue?.floors || 0} Floors · {rep.venue?.rooms?.length || 0} Rooms</div>
+          <div className="mt-1 text-xs text-[#A6A398]">{rep.venue?.objects_count || 0} placed objects</div>
         </div>
         <div className="panel-card p-5">
-          <div className="font-mono text-[10px] uppercase text-[#9AA8A8]">Critical Exposure</div>
-          <div className="mt-2 font-display text-2xl font-bold text-[#D94B45]">{rep.dependency.single_points_of_failure.length} SPOFs</div>
-          <div className="mt-1 text-xs text-[#9AA8A8]">{rep.gaps.totals.items_with_shortage} resource shortage items</div>
+          <div className="font-mono text-[10px] uppercase text-[#A6A398]">Critical Exposure</div>
+          <div className="mt-2 font-display text-2xl font-bold text-[#B5544B]">{rep.dependency.single_points_of_failure.length} SPOFs</div>
+          <div className="mt-1 text-xs text-[#A6A398]">{rep.gaps.totals.items_with_shortage} resource shortage items</div>
         </div>
       </div>
 
-      <div className="panel-card p-5 text-xs text-[#9AA8A8] flex items-start gap-3">
-        <FileText className="h-5 w-5 shrink-0 text-[#5F9990]" />
+      <div className="panel-card p-5 text-xs text-[#A6A398] flex items-start gap-3">
+        <FileText className="h-5 w-5 shrink-0 text-[#718477]" />
         <p>{rep.disclaimer}</p>
       </div>
     </div>

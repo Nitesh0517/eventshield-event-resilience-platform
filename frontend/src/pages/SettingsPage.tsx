@@ -14,32 +14,32 @@ export const SettingsPage: React.FC = () => {
 
       <div className="panel-card p-6 space-y-4">
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2 font-display text-lg font-semibold text-[#F0EDE5]">
-            <Cpu className="h-5 w-5 text-[#5F9990]" />
+          <div className="flex items-center gap-2 font-display text-lg font-semibold text-[#F4F0E8]">
+            <Cpu className="h-5 w-5 text-[#718477]" />
             Deterministic Core API
           </div>
           <StatusBadge label={healthQ.data?.status === 'ok' ? 'online' : 'checking'} tone={healthQ.data?.status === 'ok' ? 'operational' : 'warning'} />
         </div>
         <div className="grid gap-2 sm:grid-cols-3 text-xs font-mono">
-          <div className="rounded-lg bg-[#111719] p-3">
-            <div className="text-[#9AA8A8]">Service</div>
-            <div className="mt-1 text-[#F0EDE5]">{healthQ.data?.service || '—'}</div>
+          <div className="rounded-lg bg-[#171918] p-3">
+            <div className="text-[#A6A398]">Service</div>
+            <div className="mt-1 text-[#F4F0E8]">{healthQ.data?.service || '—'}</div>
           </div>
-          <div className="rounded-lg bg-[#111719] p-3">
-            <div className="text-[#9AA8A8]">Version</div>
-            <div className="mt-1 text-[#F0EDE5]">{healthQ.data?.version || '—'}</div>
+          <div className="rounded-lg bg-[#171918] p-3">
+            <div className="text-[#A6A398]">Version</div>
+            <div className="mt-1 text-[#F4F0E8]">{healthQ.data?.version || '—'}</div>
           </div>
-          <div className="rounded-lg bg-[#111719] p-3">
-            <div className="text-[#9AA8A8]">Engine</div>
-            <div className="mt-1 text-[#5F9990]">{healthQ.data?.engine || 'deterministic'}</div>
+          <div className="rounded-lg bg-[#171918] p-3">
+            <div className="text-[#A6A398]">Engine</div>
+            <div className="mt-1 text-[#718477]">{healthQ.data?.engine || 'deterministic'}</div>
           </div>
         </div>
       </div>
 
       <div className="panel-card p-6 space-y-3">
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2 font-display text-lg font-semibold text-[#F0EDE5]">
-            <Sparkles className="h-5 w-5 text-[#F26A38]" />
+          <div className="flex items-center gap-2 font-display text-lg font-semibold text-[#F4F0E8]">
+            <Sparkles className="h-5 w-5 text-[#C8794D]" />
             Gemini AI Integration (Optional)
           </div>
           <StatusBadge
@@ -47,20 +47,20 @@ export const SettingsPage: React.FC = () => {
             tone={aiQ.data?.ai_available ? 'operational' : 'warning'}
           />
         </div>
-        <p className="text-xs text-[#9AA8A8]">{aiQ.data?.message || 'Checking AI availability…'}</p>
-        <div className="rounded-lg bg-[#111719] p-3 text-xs font-mono text-[#F0EDE5]">
-          Env Variable: <span className="text-[#F26A38]">EVENTSHIELD_GEMINI_API_KEY</span> · Model: <span className="text-[#5F9990]">{aiQ.data?.model || 'gemini-3.5-flash-lite'}</span>
+        <p className="text-xs text-[#A6A398]">{aiQ.data?.message || 'Checking AI availability…'}</p>
+        <div className="rounded-lg bg-[#171918] p-3 text-xs font-mono text-[#F4F0E8]">
+          Env Variable: <span className="text-[#C8794D]">EVENTSHIELD_GEMINI_API_KEY</span> · Model: <span className="text-[#718477]">{aiQ.data?.model || 'gemini-3.5-flash-lite'}</span>
         </div>
       </div>
 
-      <div className="panel-card p-6 space-y-2 text-xs text-[#9AA8A8]">
-        <div className="flex items-center gap-2 text-[#F0EDE5] font-semibold">
-          <CheckCircle2 className="h-4 w-4 text-[#5F9990]" />
+      <div className="panel-card p-6 space-y-2 text-xs text-[#A6A398]">
+        <div className="flex items-center gap-2 text-[#F4F0E8] font-semibold">
+          <CheckCircle2 className="h-4 w-4 text-[#718477]" />
           Command-Centre Palette &amp; Responsible Use
         </div>
         <div className="flex flex-wrap gap-2 pt-1 font-mono text-[10px]">
-          {['#111719', '#20292C', '#F0EDE5', '#F26A38', '#5F9990', '#9AA8A8', '#E8B84D', '#D94B45'].map((hex) => (
-            <span key={hex} className="inline-flex items-center gap-1.5 rounded border border-white/[0.1] bg-[#111719] px-2 py-1 text-[#F0EDE5]">
+          {['#171918', '#262b28', '#F4F0E8', '#C8794D', '#718477', '#A6A398', '#C9A45C', '#B5544B'].map((hex) => (
+            <span key={hex} className="inline-flex items-center gap-1.5 rounded border border-white/[0.1] bg-[#171918] px-2 py-1 text-[#F4F0E8]">
               <span className="h-3 w-3 rounded-sm" style={{ backgroundColor: hex }} />
               {hex}
             </span>

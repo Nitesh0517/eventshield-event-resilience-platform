@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'framer-motion';
+import { pageVariants } from '../motion';
 import { AppSidebar } from '../components/common/AppSidebar';
 import { TopNavbar } from '../components/common/TopNavbar';
 import { ToastNotification } from '../components/common/ui';
@@ -10,19 +11,19 @@ import { aiApi, authApi } from '../services/api';
 import { useAppStore } from '../store/useAppStore';
 
 const ROUTE_TITLES: Record<string, string> = {
-  dashboard: 'Overview Dashboard',
+  dashboard: 'Overview',
   events: 'My Events',
   new: 'Create Event',
   'venue-studio': 'Venue Studio',
-  'digital-twin': '3D Digital Twin',
+  'digital-twin': 'Venue Workspace',
   resources: 'Resource Manager',
-  dependencies: 'Dependency Intelligence',
-  simulations: 'Simulation Lab',
+  dependencies: 'Dependency Explorer',
+  simulations: 'What-If Simulator',
   'stress-test': 'Stress Testing',
   recovery: 'Recovery Planner',
   schedule: 'Schedule Optimiser',
   analytics: 'Analytics',
-  reports: 'Reports',
+  reports: 'Resilience Report',
   profile: 'User Profile',
   settings: 'Settings',
 };
@@ -48,11 +49,11 @@ export const AppShell: React.FC = () => {
       // stateless token sign-out
     }
     logout();
-    navigate('/login');
+    navigate('/');
   };
 
   return (
-    <div className="flex min-h-screen bg-[#111719] text-[#F0EDE5]">
+    <div className="flex min-h-screen bg-[#171918] text-[#F4F0E8]">
       <aside className="hidden lg:block sticky top-0 h-screen shrink-0">
         <AppSidebar
           collapsed={collapsed}
@@ -68,14 +69,15 @@ export const AppShell: React.FC = () => {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
+              transition={{ duration: 0.2 }}
               onClick={() => setMobileOpen(false)}
-              className="fixed inset-0 z-40 bg-black/70 lg:hidden"
+              className="fixed inset-0 z-40 bg-black/60 lg:hidden"
             />
             <motion.aside
-              initial={{ x: -260 }}
+              initial={{ x: -250 }}
               animate={{ x: 0 }}
-              exit={{ x: -260 }}
-              transition={{ type: 'spring', stiffness: 320, damping: 32 }}
+              exit={{ x: -250 }}
+              transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
               className="fixed inset-y-0 left-0 z-50 lg:hidden"
             >
               <AppSidebar
@@ -104,16 +106,25 @@ export const AppShell: React.FC = () => {
           onLogout={handleLogout}
         />
 
-        <main className={isFullViewport ? 'flex-1 bg-[#111719] overflow-hidden' : 'flex-1 blueprint-grid px-4 py-6 lg:px-8'}>
-          <motion.div
-            key={location.pathname}
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.2 }}
-            className={isFullViewport ? 'h-full' : 'mx-auto max-w-[1460px]'}
-          >
-            <Outlet />
-          </motion.div>
+        <main
+          className={
+            isFullViewport
+              ? 'flex-1 overflow-hidden bg-[#171918]'
+              : 'blueprint-grid flex-1 px-4 py-7 lg:px-9'
+          }
+        >
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={location.pathname}
+              variants={pageVariants}
+              initial="initial"
+              animate="enter"
+              exit="exit"
+              className={isFullViewport ? 'h-full' : 'mx-auto max-w-[1440px]'}
+            >
+              <Outlet />
+            </motion.div>
+          </AnimatePresence>
         </main>
       </div>
 

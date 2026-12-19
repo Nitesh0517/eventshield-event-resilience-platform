@@ -45,8 +45,8 @@ export const ProfilePage: React.FC = () => {
         <Field label="Organisation">
           <input className={inputCls} value={org} onChange={(e) => setOrg(e.target.value)} />
         </Field>
-        <div className="border-t border-white/[0.08] pt-4 space-y-3">
-          <div className="font-mono text-[11px] uppercase text-[#9AA8A8]">Change Password (Optional)</div>
+        <div className="border-t border-[#171918]/10 pt-4 space-y-3">
+          <div className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#171918]/50">Change Password (Optional)</div>
           <Field label="Current Password">
             <input type="password" className={inputCls} value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} />
           </Field>

@@ -106,27 +106,27 @@ const ResourcesInner: React.FC<{ eventId: number; eventName: string }> = ({ even
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <MetricCard index={0} label="Primary Items" value={gaps.totals.primary_items} sub={`${gaps.totals.categories_total} categories`} icon={<Package className="h-4 w-4" />} />
-        <MetricCard index={1} label="Mean Coverage" value={`${gaps.totals.sufficiency_percent}%`} sub="Dimensionless avg per category" accent="#5F9990" />
-        <MetricCard index={2} label="Shortage Alerts" value={gaps.totals.items_with_shortage} sub={`${gaps.totals.categories_with_shortage} categories short`} accent={gaps.totals.items_with_shortage > 0 ? '#E8B84D' : '#5F9990'} />
-        <MetricCard index={3} label="Standby Backups" value={gaps.totals.backup_count} sub="Failover ready" accent="#F26A38" />
+        <MetricCard index={1} label="Mean Coverage" value={`${gaps.totals.sufficiency_percent}%`} sub="Dimensionless avg per category" accent="#718477" />
+        <MetricCard index={2} label="Shortage Alerts" value={gaps.totals.items_with_shortage} sub={`${gaps.totals.categories_with_shortage} categories short`} accent={gaps.totals.items_with_shortage > 0 ? '#C9A45C' : '#718477'} />
+        <MetricCard index={3} label="Standby Backups" value={gaps.totals.backup_count} sub="Failover ready" accent="#C8794D" />
       </div>
 
       {/* Unit-safe Totals */}
       <ChartCard title="Unit-Specific Totals" subtitle="Physical units are never mixed together (kW, Mbps, litre, meal, seat, person, kit)">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {gaps.unit_totals.map((u) => (
-            <div key={u.unit} className="rounded-xl border border-white/[0.08] bg-[#192124] p-3.5 text-xs font-mono tabular-nums">
+            <div key={u.unit} className="rounded-xl border border-white/[0.08] bg-[#202522] p-3.5 text-xs font-mono tabular-nums">
               <div className="flex items-center justify-between">
-                <span className="uppercase font-bold text-[#F26A38]">{u.unit}</span>
-                <span className="text-[#5F9990]">{u.coverage_percent}%</span>
+                <span className="uppercase font-bold text-[#C8794D]">{u.unit}</span>
+                <span className="text-[#718477]">{u.coverage_percent}%</span>
               </div>
-              <div className="mt-2 flex justify-between text-[#9AA8A8]">
-                <span>Avail <strong className="text-[#F0EDE5]">{u.available}</strong></span>
-                <span>Req <strong className="text-[#F0EDE5]">{u.required}</strong></span>
+              <div className="mt-2 flex justify-between text-[#A6A398]">
+                <span>Avail <strong className="text-[#F4F0E8]">{u.available}</strong></span>
+                <span>Req <strong className="text-[#F4F0E8]">{u.required}</strong></span>
               </div>
-              <div className="mt-1 flex justify-between text-[#9AA8A8]">
-                <span>Alloc <strong className="text-[#F0EDE5]">{u.allocated}</strong></span>
-                <span className={u.shortage > 0 ? 'text-[#E8B84D]' : 'text-[#5F9990]'}>{u.shortage > 0 ? `Gap -${u.shortage}` : 'OK'}</span>
+              <div className="mt-1 flex justify-between text-[#A6A398]">
+                <span>Alloc <strong className="text-[#F4F0E8]">{u.allocated}</strong></span>
+                <span className={u.shortage > 0 ? 'text-[#C9A45C]' : 'text-[#718477]'}>{u.shortage > 0 ? `Gap -${u.shortage}` : 'OK'}</span>
               </div>
             </div>
           ))}
@@ -174,18 +174,18 @@ const ResourcesInner: React.FC<{ eventId: number; eventName: string }> = ({ even
           {filtered.map((r) => {
             const g = gapMap.get(r.id);
             return (
-              <tr key={r.id} className="hover:bg-[#192124]">
+              <tr key={r.id} className="hover:bg-[#202522]">
                 <td className="py-2.5 pr-3">
-                  <div className="font-medium text-[#F0EDE5]">
+                  <div className="font-medium text-[#F4F0E8]">
                     {r.name}
-                    {r.is_backup && <span className="ml-1.5 rounded bg-[#F26A38]/20 px-1.5 py-0.5 font-mono text-[9px] text-[#F26A38]">BACKUP</span>}
+                    {r.is_backup && <span className="ml-1.5 rounded bg-[#C8794D]/20 px-1.5 py-0.5 font-mono text-[9px] text-[#C8794D]">BACKUP</span>}
                   </div>
-                  <div className="text-[10px] text-[#9AA8A8]">{r.location || 'Venue'} · {r.priority}</div>
+                  <div className="text-[10px] text-[#A6A398]">{r.location || 'Venue'} · {r.priority}</div>
                 </td>
-                <td className="py-2.5 pr-3 font-mono text-[#9AA8A8]">{r.category}</td>
-                <td className="py-2.5 pr-3 font-mono text-[#F0EDE5] tabular-nums">{r.available_quantity} {r.unit}</td>
-                <td className="py-2.5 pr-3 font-mono text-[#9AA8A8] tabular-nums">{r.is_backup ? '—' : `${g?.required ?? r.required_quantity} ${r.unit}`}</td>
-                <td className="py-2.5 pr-3 font-mono text-[#9AA8A8] tabular-nums">{r.allocated_quantity} {r.unit}</td>
+                <td className="py-2.5 pr-3 font-mono text-[#A6A398]">{r.category}</td>
+                <td className="py-2.5 pr-3 font-mono text-[#F4F0E8] tabular-nums">{r.available_quantity} {r.unit}</td>
+                <td className="py-2.5 pr-3 font-mono text-[#A6A398] tabular-nums">{r.is_backup ? '—' : `${g?.required ?? r.required_quantity} ${r.unit}`}</td>
+                <td className="py-2.5 pr-3 font-mono text-[#A6A398] tabular-nums">{r.allocated_quantity} {r.unit}</td>
                 <td className="py-2.5 pr-3">
                   {r.is_backup ? (
                     <StatusBadge label={`for ${r.backup_for}`} tone="recovery" dot={false} />
@@ -199,7 +199,7 @@ const ResourcesInner: React.FC<{ eventId: number; eventName: string }> = ({ even
                   <select
                     value={r.status}
                     onChange={(e) => statusMut.mutate({ id: r.id, status: e.target.value as ResourceStatus })}
-                    className="rounded-md border border-white/[0.1] bg-[#111719] px-2 py-1 text-[11px] text-[#F0EDE5]"
+                    className="rounded-md border border-white/[0.1] bg-[#171918] px-2 py-1 text-[11px] text-[#F4F0E8]"
                   >
                     {['operational', 'standby', 'degraded', 'failed'].map((s) => (
                       <option key={s} value={s}>{s}</option>
@@ -207,7 +207,7 @@ const ResourcesInner: React.FC<{ eventId: number; eventName: string }> = ({ even
                   </select>
                 </td>
                 <td className="py-2.5 text-right">
-                  <button type="button" onClick={() => setPendingDelete({ id: r.id, name: r.name })} className="text-[#9AA8A8] hover:text-[#D94B45]" aria-label={`Delete ${r.name}`}>
+                  <button type="button" onClick={() => setPendingDelete({ id: r.id, name: r.name })} className="text-[#A6A398] hover:text-[#B5544B]" aria-label={`Delete ${r.name}`}>
                     <Trash2 className="h-4 w-4 inline" />
                   </button>
                 </td>
@@ -225,7 +225,7 @@ const ResourcesInner: React.FC<{ eventId: number; eventName: string }> = ({ even
         }}
         className="panel-card p-5 space-y-4"
       >
-        <h2 className="font-display text-base font-semibold text-[#F0EDE5]">Add Resource or Backup</h2>
+        <h2 className="font-display text-base font-semibold text-[#F4F0E8]">Add Resource or Backup</h2>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <Field label="Name"><input className={inputCls} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Portable Generator 2" /></Field>
           <Field label="Category">
@@ -246,12 +246,12 @@ const ResourcesInner: React.FC<{ eventId: number; eventName: string }> = ({ even
         </div>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-3 text-xs">
-            <label className="flex items-center gap-2 text-[#F0EDE5]">
-              <input type="checkbox" className="accent-[#F26A38]" checked={form.is_backup} onChange={(e) => setForm({ ...form, is_backup: e.target.checked })} />
+            <label className="flex items-center gap-2 text-[#F4F0E8]">
+              <input type="checkbox" className="accent-[#C8794D]" checked={form.is_backup} onChange={(e) => setForm({ ...form, is_backup: e.target.checked })} />
               Standby backup
             </label>
             {form.is_backup && (
-              <select className="rounded-lg border border-white/[0.1] bg-[#111719] px-2.5 py-1 text-xs text-[#F0EDE5]" value={form.backup_for} onChange={(e) => setForm({ ...form, backup_for: e.target.value as ResourceCategory })}>
+              <select className="rounded-lg border border-white/[0.1] bg-[#171918] px-2.5 py-1 text-xs text-[#F4F0E8]" value={form.backup_for} onChange={(e) => setForm({ ...form, backup_for: e.target.value as ResourceCategory })}>
                 {CATEGORIES.map((c) => <option key={c} value={c}>Covers: {c}</option>)}
               </select>
             )}

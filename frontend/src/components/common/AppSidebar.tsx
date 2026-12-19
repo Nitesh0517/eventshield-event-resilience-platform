@@ -1,5 +1,6 @@
 import React from 'react';
 import { Link, NavLink } from 'react-router-dom';
+import { motion } from 'framer-motion';
 import {
   BarChart3,
   Box,
@@ -76,16 +77,16 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
 }) => (
   <div
     className={cn(
-      'flex h-full flex-col border-r border-white/[0.08] bg-[#192124] transition-all duration-200',
-      collapsed ? 'w-[72px]' : 'w-[244px]'
+      'cream-grain flex h-full flex-col border-r border-[#171918]/15 text-[#171918] transition-all duration-300',
+      collapsed ? 'w-[72px]' : 'w-[240px]'
     )}
   >
-    <div className="flex h-16 items-center justify-between border-b border-white/[0.08] px-4">
+    <div className="flex h-16 items-center justify-between border-b border-[#171918]/12 px-4">
       <Link to="/app/dashboard" onClick={onNavigate} className="overflow-hidden">
-        <BrandLogo compact={collapsed} />
+        <BrandLogo compact={collapsed} tone="light" />
       </Link>
       {mobileClose ? (
-        <button type="button" onClick={mobileClose} aria-label="Close navigation" className="text-[#9AA8A8] hover:text-[#F0EDE5]">
+        <button type="button" onClick={mobileClose} aria-label="Close navigation" className="text-[#171918]/60 hover:text-[#171918]">
           <X className="h-5 w-5" />
         </button>
       ) : (
@@ -94,18 +95,18 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
           onClick={onToggleCollapse}
           aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          className="hidden lg:flex rounded-md p-1 text-[#9AA8A8] hover:bg-[#273235] hover:text-[#F0EDE5]"
+          className="hidden lg:flex rounded-[2px] p-1 text-[#171918]/55 hover:bg-[#171918]/10 hover:text-[#171918]"
         >
           {collapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
         </button>
       )}
     </div>
 
-    <nav className="flex-1 overflow-y-auto px-2.5 py-4 space-y-5" aria-label="Main navigation">
+    <nav className="flex-1 overflow-y-auto px-2.5 py-5 space-y-6" aria-label="Main navigation">
       {NAV_GROUPS.map((group) => (
         <div key={group.label}>
           {!collapsed && (
-            <div className="mb-1.5 px-2.5 font-mono text-[10px] uppercase tracking-[0.2em] text-[#9AA8A8]/70">
+            <div className="mb-2 px-2.5 font-mono text-[9px] uppercase tracking-[0.24em] text-[#171918]/45">
               {group.label}
             </div>
           )}
@@ -120,20 +121,30 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
                   title={collapsed ? item.label : undefined}
                   className={({ isActive }) =>
                     cn(
-                      'group relative flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] transition-colors',
+                      'group relative flex items-center gap-2.5 px-2.5 py-2 text-[12.5px] transition-colors',
                       collapsed && 'justify-center px-0',
                       isActive
-                        ? 'bg-[#F26A38]/12 text-[#F0EDE5] font-medium'
-                        : 'text-[#9AA8A8] hover:bg-[#20292C] hover:text-[#F0EDE5]'
+                        ? 'bg-[#171918] text-[#F1EEE6] font-medium'
+                        : 'text-[#171918]/70 hover:bg-[#171918]/[0.07] hover:text-[#171918]'
                     )
                   }
                 >
                   {({ isActive }) => (
                     <>
                       {isActive && (
-                        <span className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r bg-[#F26A38]" />
+                        <motion.span
+                          layoutId="sidebar-active-indicator"
+                          className="absolute inset-y-0 left-0 w-[2px] bg-[#C8794D]"
+                          transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+                        />
                       )}
-                      <Icon className={cn('h-4 w-4 shrink-0', isActive ? 'text-[#F26A38]' : 'text-[#9AA8A8] group-hover:text-[#F0EDE5]')} />
+                      <Icon
+                        className={cn(
+                          'h-[15px] w-[15px] shrink-0 transition-transform duration-200 group-hover:translate-x-0.5',
+                          isActive ? 'text-[#C8794D]' : 'text-[#171918]/50 group-hover:text-[#171918]'
+                        )}
+                        strokeWidth={1.8}
+                      />
                       {!collapsed && <span className="truncate">{item.label}</span>}
                     </>
                   )}
@@ -145,21 +156,21 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
       ))}
     </nav>
 
-    <div className="border-t border-white/[0.08] p-2.5 space-y-1.5">
-      <div className={cn('flex items-center rounded-lg bg-[#111719] px-2.5 py-2 text-[11px]', collapsed ? 'justify-center' : 'justify-between')}>
-        <span className="flex items-center gap-1.5 font-mono text-[#9AA8A8]">
-          <Cpu className="h-3.5 w-3.5 text-[#5F9990]" />
-          {!collapsed && 'Core Engine'}
+    <div className="border-t border-[#171918]/12 p-3 space-y-1.5">
+      <div className={cn('flex items-center border border-[#171918]/12 px-2.5 py-2 text-[9px] font-mono uppercase tracking-[0.16em]', collapsed ? 'justify-center' : 'justify-between')}>
+        <span className="flex items-center gap-1.5 text-[#171918]/60">
+          <Cpu className="h-3.5 w-3.5 text-[#718477]" />
+          {!collapsed && 'Core'}
         </span>
-        {!collapsed && <span className="font-mono text-[#5F9990]">ONLINE</span>}
+        {!collapsed && <span className="text-[#718477] font-semibold">ONLINE</span>}
       </div>
-      <div className={cn('flex items-center rounded-lg bg-[#111719] px-2.5 py-2 text-[11px]', collapsed ? 'justify-center' : 'justify-between')}>
-        <span className="flex items-center gap-1.5 font-mono text-[#9AA8A8]">
-          <Sparkles className="h-3.5 w-3.5" style={{ color: aiAvailable ? '#F26A38' : '#E8B84D' }} />
-          {!collapsed && 'AI Layer'}
+      <div className={cn('flex items-center border border-[#171918]/12 px-2.5 py-2 text-[9px] font-mono uppercase tracking-[0.16em]', collapsed ? 'justify-center' : 'justify-between')}>
+        <span className="flex items-center gap-1.5 text-[#171918]/60">
+          <Sparkles className="h-3.5 w-3.5" style={{ color: aiAvailable ? '#C8794D' : '#171918' }} />
+          {!collapsed && 'AI'}
         </span>
         {!collapsed && (
-          <span className="font-mono" style={{ color: aiAvailable ? '#F26A38' : '#E8B84D' }}>
+          <span style={{ color: aiAvailable ? '#C8794D' : '#171918' }} className="font-semibold">
             {aiAvailable ? 'GEMINI' : 'LOCAL'}
           </span>
         )}

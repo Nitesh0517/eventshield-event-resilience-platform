@@ -111,10 +111,12 @@ def test_electricity_failure_cascades_and_backup_recovers(client, demo_headers, 
     assert comparison.json()["lowest_impact_simulation_id"] == recovered["id"]
 
 
-def test_main_hall_unavailable_relocates_activities(client, demo_headers, demo_event):
+def test_main_hall_unavailable_escalates_without_invalid_relocation(client, demo_headers, demo_event):
+    """No configured room can hold 500-800 attendees, so the engine must escalate, not invent capacity."""
     eid = demo_event["id"]
     resources = client.get(f"/api/events/{eid}/resources", headers=demo_headers).json()
     hall = _resource_by_name(resources, "Main Auditorium")
+    room_caps = {r["name"]: r["available_quantity"] for r in resources if r["category"] == "rooms" and not r["is_backup"]}
     run = client.post(
         f"/api/events/{eid}/simulations",
         headers=demo_headers,
@@ -123,14 +125,52 @@ def test_main_hall_unavailable_relocates_activities(client, demo_headers, demo_e
     assert run.status_code == 201, run.text
     result = run.json()["results"]
     schedule = result["schedule"]
-    assert schedule["counts"]["relocate"] + schedule["counts"]["reschedule"] >= 1
+    assert schedule["counts"]["relocate"] == 0
+    assert schedule["counts"]["reschedule"] == 0
+    assert schedule["counts"]["unresolved"] == 5
     changes = {c["name"]: c for c in schedule["changes"]}
     inaugural = changes["Inauguration Ceremony"]
-    assert inaugural["change_type"] in ("relocate", "reschedule")
-    assert inaugural["revised"]["room"] != "Main Auditorium"
+    assert inaugural["change_type"] == "unresolved"
+    assert inaugural["revised"]["room"] == "Main Auditorium"
     assert inaugural["reason"]
+    # Any proposed relocation must target a configured room that fits the attendance.
+    attendance = {c["activity_id"]: c["expected_attendance"] for c in schedule["original"]}
+    for change in schedule["changes"]:
+        if change["change_type"] in ("relocate", "reschedule"):
+            room = change["revised"]["room"]
+            assert room in room_caps
+            assert room_caps[room] >= attendance[change["activity_id"]]
+    # Recovery actions escalate instead of inventing a room.
+    actions = [r["action"] for r in result["recovery_plan"]]
+    assert not any("Food Court" in a for a in actions)
+    assert any("Escalate 'Inauguration Ceremony'" in a for a in actions)
     assert len(schedule["original"]) == 9
     assert len(schedule["revised"]) == 9
+
+
+def test_blocked_workshop_moves_to_verified_room(client, demo_headers, demo_event):
+    eid = demo_event["id"]
+    resources = client.get(f"/api/events/{eid}/resources", headers=demo_headers).json()
+    rooms = {r["name"]: r for r in resources if r["category"] == "rooms" and not r["is_backup"]}
+    workshop = rooms["Workshop Lab"]
+    activities = {a["name"]: a for a in client.get(f"/api/events/{eid}/activities", headers=demo_headers).json()}
+    run = client.post(
+        f"/api/events/{eid}/simulations",
+        headers=demo_headers,
+        json={"scenario_name": "Workshop lab closed", "target_resource_ids": [workshop["id"]], "severity": 1.0, "duration_minutes": 120, "activated_backup_ids": []},
+    )
+    assert run.status_code == 201, run.text
+    schedule = run.json()["results"]["schedule"]
+    changes = {c["name"]: c for c in schedule["changes"]}
+    robotics = changes["Robotics Challenge"]
+    assert robotics["change_type"] in ("relocate", "reschedule")
+    new_room = robotics["revised"]["room"]
+    assert new_room != "Workshop Lab"
+    assert new_room in rooms
+    assert rooms[new_room]["available_quantity"] >= activities["Robotics Challenge"]["expected_attendance"]
+    assert schedule["counts"]["relocate"] + schedule["counts"]["reschedule"] >= 1
+    assert schedule["revised_conflicts"] == []
+    assert "Workshop Lab" in robotics["reason"]
 
 
 def test_multi_failure_and_validation(client, demo_headers, demo_event):

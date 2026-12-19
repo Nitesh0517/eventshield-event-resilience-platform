@@ -141,9 +141,9 @@ def update_event(payload: EventUpdate, event: Event = Depends(owned_event), db: 
     start = updates.get("start_time", event.start_time)
     end = updates.get("end_time", event.end_time)
     if end_date is not None and end_date < start_date:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="End date cannot be before start date")
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="End date cannot be before start date")
     if (end_date is None or end_date == start_date) and end <= start:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="End time must be after start time")
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="End time must be after start time")
     for key, value in updates.items():
         if value is not None or key == "end_date":
             setattr(event, key, value)

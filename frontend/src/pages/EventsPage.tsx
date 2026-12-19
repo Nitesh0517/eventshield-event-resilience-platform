@@ -58,7 +58,7 @@ export const EventsPage: React.FC = () => {
       />
 
       <div className="relative max-w-sm">
-        <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-[#9AA8A8]" />
+        <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-[#A6A398]" />
         <input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
@@ -81,36 +81,36 @@ export const EventsPage: React.FC = () => {
             <div
               key={ev.id}
               className={`panel-card panel-interactive flex flex-col justify-between p-5 ${
-                ev.id === activeEventId ? 'border-[#F26A38]/55' : ''
+                ev.id === activeEventId ? 'border-[#C8794D]/55' : ''
               }`}
             >
               <div>
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <div className="font-mono text-[10px] uppercase tracking-widest text-[#5F9990]">{ev.category}</div>
-                    <h3 className="mt-0.5 truncate font-display text-lg font-bold text-[#F0EDE5]">{ev.name}</h3>
+                    <div className="font-mono text-[10px] uppercase tracking-widest text-[#718477]">{ev.category}</div>
+                    <h3 className="mt-0.5 truncate font-display text-lg font-bold text-[#F4F0E8]">{ev.name}</h3>
                   </div>
                   <StatusBadge label={ev.status} tone={ev.status === 'active' ? 'operational' : ev.status === 'draft' ? 'standby' : 'operational'} />
                 </div>
-                <p className="mt-2 line-clamp-2 text-xs text-[#9AA8A8]">{ev.description || 'No description provided.'}</p>
+                <p className="mt-2 line-clamp-2 text-xs text-[#A6A398]">{ev.description || 'No description provided.'}</p>
 
-                <div className="mt-4 grid grid-cols-3 gap-2 rounded-lg border border-white/[0.08] bg-[#111719] p-2.5 text-center font-mono text-[11px]">
+                <div className="mt-4 grid grid-cols-3 gap-2 rounded-lg border border-white/[0.08] bg-[#171918] p-2.5 text-center font-mono text-[11px]">
                   <div>
-                    <div className="text-[#F0EDE5] font-semibold">{ev.expected_participants}</div>
-                    <div className="text-[10px] text-[#9AA8A8]">Guests</div>
+                    <div className="text-[#F4F0E8] font-semibold">{ev.expected_participants}</div>
+                    <div className="text-[10px] text-[#A6A398]">Guests</div>
                   </div>
                   <div>
-                    <div className="text-[#F0EDE5] font-semibold">{ev.resource_count}</div>
-                    <div className="text-[10px] text-[#9AA8A8]">Resources</div>
+                    <div className="text-[#F4F0E8] font-semibold">{ev.resource_count}</div>
+                    <div className="text-[10px] text-[#A6A398]">Resources</div>
                   </div>
                   <div>
-                    <div className="text-[#5F9990] font-semibold">
+                    <div className="text-[#718477] font-semibold">
                       {ev.resilience_score !== null ? ev.resilience_score.toFixed(0) : '—'}
                     </div>
-                    <div className="text-[10px] text-[#9AA8A8]">Score</div>
+                    <div className="text-[10px] text-[#A6A398]">Score</div>
                   </div>
                 </div>
-                <div className="mt-3 text-xs text-[#9AA8A8]">
+                <div className="mt-3 text-xs text-[#A6A398]">
                   {formatDate(ev.event_date)} · {ev.start_time}–{ev.end_time} · {ev.venue_name || 'TBD'}
                 </div>
               </div>

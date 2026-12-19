@@ -1,6 +1,7 @@
 """Simulation, scenario CRUD, stress testing, comparison and recovery plan endpoints."""
 from __future__ import annotations
 
+import json
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Response, status
@@ -10,7 +11,7 @@ from sqlalchemy.orm import Session
 
 from ..database import get_db
 from ..deps import load_graph_data, owned_event
-from ..models import Event, FailureScenario, RecoveryPlan, Simulation
+from ..models import Activity, Event, FailureScenario, RecoveryPlan, Resource, Simulation
 from ..schemas.simulation import (
     ScenarioCompareRequest,
     ScenarioCreate,
@@ -23,7 +24,7 @@ from ..schemas.simulation import (
 )
 from ..schemas.venue import RecoveryPlanCreate, RecoveryPlanOut
 from ..services.recovery_engine import validate_recovery_actions
-from ..services.scheduling_engine import build_schedule
+from ..services.scheduling_engine import build_schedule, detect_schedule_conflicts
 from ..services.simulation_engine import run_simulation
 from ..services.stress_test_engine import run_stress_test
 from ..utils.validators import clean_text
@@ -102,7 +103,7 @@ def create_simulation(payload: SimulationRequest, event: Event = Depends(owned_e
     try:
         results = run_simulation(event, resources, activities, dependencies, payload)
     except ValueError as exc:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(exc)) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     sim = Simulation(
         event_id=event.id,
         scenario_name=results["scenario_name"],
@@ -170,7 +171,7 @@ def rerun_with_recovery(simulation_id: int, payload: RecoveryRunRequest, event: 
     validation = validate_recovery_actions(resources, payload.activated_backup_ids)
     if not validation["valid"]:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail=f"Invalid recovery backup selection: {validation['rejected']}",
         )
     request = SimulationRequest(
@@ -183,7 +184,7 @@ def rerun_with_recovery(simulation_id: int, payload: RecoveryRunRequest, event: 
     try:
         results = run_simulation(event, resources, activities, dependencies, request)
     except ValueError as exc:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(exc)) from exc
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     sim = Simulation(
         event_id=event.id,
         scenario_name=results["scenario_name"],
@@ -222,7 +223,7 @@ def run_automated_stress_test(payload: StressTestRequest, event: Event = Depends
     resources, activities, dependencies = load_graph_data(db, event.id)
     primaries = [r for r in resources if not r.is_backup]
     if not primaries:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="Add at least one primary resource before stress testing")
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Add at least one primary resource before stress testing")
     report = run_stress_test(
         event, resources, activities, dependencies,
         include_pairwise=payload.include_pairwise,
@@ -286,7 +287,12 @@ def create_recovery_plan(payload: RecoveryPlanCreate, event: Event = Depends(own
     resources, activities, dependencies = load_graph_data(db, event.id)
     validation = validate_recovery_actions(resources, payload.activated_backup_ids)
     sim = _get_simulation(db, event, payload.simulation_id) if payload.simulation_id else None
-    before_score = sim.resilience_after if sim else 0.0
+    if sim is not None:
+        # "Before" is the unmitigated scenario outcome, even when the plan is built from a recovery run.
+        unmitigated = ((sim.results or {}).get("resilience") or {}).get("without_backups") or {}
+        before_score = float(unmitigated.get("overall", sim.resilience_after))
+    else:
+        before_score = 0.0
     after_score = before_score
     actions = (sim.results or {}).get("recovery_plan", []) if sim else []
 
@@ -327,21 +333,157 @@ def apply_recovery_plan(plan_id: int, event: Event = Depends(owned_event), db: S
     plan = db.get(RecoveryPlan, plan_id)
     if plan is None or plan.event_id != event.id:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Recovery plan not found")
+    if plan.status == "applied":
+        return plan
     resources, activities, dependencies = load_graph_data(db, event.id)
     validation = validate_recovery_actions(resources, plan.activated_backup_ids)
     if not validation["valid"]:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail=f"Cannot apply recovery plan: {validation['rejected']}",
         )
-    # Mark validated backups as operational on the event model
+
     by_id = {r.id: r for r in resources}
+    act_by_id = {a.id: a for a in activities}
+    room_resources = {r.name: r for r in resources if r.category == "rooms" and not r.is_backup}
+
+    # Collect validated schedule changes from the linked simulation first. Nothing is written
+    # until the combined result is proven free of new scheduling conflicts.
+    pending_updates: list[tuple[Activity, str, str, str, dict]] = []
+    sim = db.get(Simulation, plan.simulation_id) if plan.simulation_id else None
+    if sim is not None and sim.event_id == event.id:
+        schedule = (sim.results or {}).get("schedule", {})
+        blocked_rooms = {
+            rs["name"]
+            for rs in (sim.results or {}).get("resource_states", [])
+            if rs.get("category") == "rooms" and not rs.get("is_backup") and float(rs.get("effective_impact", 0)) >= 0.6
+        }
+        for change in schedule.get("changes", []):
+            if change.get("change_type") not in ("relocate", "reschedule"):
+                continue
+            act = act_by_id.get(change["activity_id"])
+            if act is None:
+                continue
+            revised = change.get("revised", {})
+            new_room = revised.get("room")
+            new_start = revised.get("start_time", act.start_time)
+            new_end = revised.get("end_time", act.end_time)
+            if not new_room or new_room in blocked_rooms or new_end <= new_start:
+                continue
+            room_res = room_resources.get(new_room)
+            if room_res is not None:
+                if room_res.status == "failed" or float(room_res.available_quantity or 0) < int(act.expected_attendance or 0):
+                    continue
+            pending_updates.append((act, new_room, new_start, new_end, change))
+
+        if pending_updates:
+            room_state: dict[str, dict] = {
+                r.name: {"name": r.name, "capacity": int(r.available_quantity or 0), "resource_id": r.id, "blocked": False}
+                for r in resources
+                if r.category == "rooms" and not r.is_backup
+            }
+            for a in activities:
+                room_state.setdefault(a.room, {"name": a.room, "capacity": 0, "resource_id": None, "blocked": False})
+            for _, new_room, _, _, _ in pending_updates:
+                room_state.setdefault(new_room, {"name": new_room, "capacity": 0, "resource_id": None, "blocked": False})
+
+            def rows() -> list[dict]:
+                return [
+                    {
+                        "activity_id": a.id, "name": a.name, "priority": a.priority, "room": a.room,
+                        "start_time": a.start_time, "end_time": a.end_time, "expected_attendance": a.expected_attendance,
+                    }
+                    for a in activities
+                ]
+
+            def signature(conflict: dict) -> str:
+                return json.dumps(conflict, sort_keys=True, default=str)
+
+            baseline_conflicts = detect_schedule_conflicts(rows(), room_state, resources, dependencies)
+            baseline_signatures = {signature(c) for c in baseline_conflicts}
+            changed_ids = {upd[0].id for upd in pending_updates}
+            # Capture the real database values before the in-memory preview swap.
+            pre_state = {a.id: (a.room, a.start_time, a.end_time) for a in activities}
+            # Simulate the combined result before touching any row.
+            for act, new_room, new_start, new_end, _ in pending_updates:
+                act.room, act.start_time, act.end_time = new_room, new_start, new_end
+            proposed_conflicts = detect_schedule_conflicts(rows(), room_state, resources, dependencies)
+            new_conflicts = [
+                c for c in proposed_conflicts
+                if signature(c) not in baseline_signatures and (changed_ids & set(c.get("activity_ids", [])))
+            ]
+            # Restore in-memory objects so that a rejected plan leaves the event untouched.
+            for a in activities:
+                a.room, a.start_time, a.end_time = pre_state[a.id]
+            if new_conflicts:
+                db.rollback()
+                messages = "; ".join(c["message"] for c in new_conflicts[:3])
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                    detail=f"Cannot apply recovery plan: the proposed schedule creates new conflicts with unchanged sessions: {messages}",
+                )
+    # Persist validated schedule changes, keeping a snapshot for restore.
+    activity_snapshot: dict[str, dict[str, str]] = {}
+    applied_changes: list[dict] = []
+    for act, new_room, new_start, new_end, change in pending_updates:
+        activity_snapshot[str(act.id)] = {
+            "room": act.room,
+            "start_time": act.start_time,
+            "end_time": act.end_time,
+        }
+        act.room, act.start_time, act.end_time = new_room, new_start, new_end
+        applied_changes.append(
+            {
+                "activity_id": act.id,
+                "name": act.name,
+                "change_type": change["change_type"],
+                "original": change.get("original"),
+                "revised": change.get("revised"),
+            }
+        )
+
+    # Mark validated backups as operational on the event model.
+    backup_snapshot: dict[str, str] = {}
     for bid in validation["valid_backup_ids"]:
-        if bid in by_id:
-            by_id[bid].status = "operational"
+        res = by_id.get(bid)
+        if res is not None:
+            if res.status != "operational":
+                backup_snapshot[str(bid)] = res.status
+                res.status = "operational"
     plan.status = "applied"
-    plan.validation_summary = validation
+    plan.validation_summary = {
+        **validation,
+        "applied_changes": applied_changes,
+        "applied_snapshot": {"activities": activity_snapshot, "backup_status": backup_snapshot},
+    }
     plan.applied_at = datetime.now(timezone.utc)
+    db.commit()
+    db.refresh(plan)
+    return plan
+
+
+@router.post("/recovery-plans/{plan_id}/restore", response_model=RecoveryPlanOut)
+def restore_recovery_plan(plan_id: int, event: Event = Depends(owned_event), db: Session = Depends(get_db)) -> RecoveryPlan:
+    """Revert the schedule and resource changes made when a recovery plan was applied."""
+    plan = db.get(RecoveryPlan, plan_id)
+    if plan is None or plan.event_id != event.id:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Recovery plan not found")
+    if plan.status != "applied":
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Only an applied plan can be restored")
+    snapshot = (plan.validation_summary or {}).get("applied_snapshot", {})
+    for aid_raw, previous in snapshot.get("activities", {}).items():
+        act = db.get(Activity, int(aid_raw))
+        if act is None or act.event_id != event.id:
+            continue
+        act.room = previous.get("room", act.room)
+        act.start_time = previous.get("start_time", act.start_time)
+        act.end_time = previous.get("end_time", act.end_time)
+    for bid_raw, previous_status in snapshot.get("backup_status", {}).items():
+        res = db.get(Resource, int(bid_raw))
+        if res is None or res.event_id != event.id:
+            continue
+        res.status = previous_status
+    plan.status = "restored"
     db.commit()
     db.refresh(plan)
     return plan

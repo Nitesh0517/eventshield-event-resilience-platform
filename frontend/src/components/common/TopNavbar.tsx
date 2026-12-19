@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Activity, Bell, ChevronDown, ChevronRight, LogOut, Menu, User as UserIcon, X } from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { Activity, ArrowUpRight, Bell, ChevronDown, ChevronRight, LogOut, Menu, User as UserIcon, X } from 'lucide-react';
 import { StatusBadge } from './ui';
+import { dropdownVariants } from '../../motion';
 import type { EventItem, Simulation, User } from '../../types';
 
 interface TopNavbarProps {
@@ -33,33 +35,32 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
   const [menuOpen, setMenuOpen] = useState(false);
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-white/[0.08] bg-[#192124]/95 px-4 backdrop-blur lg:px-6">
+    <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-[#171918]/12 bg-[#F1EEE6] px-4 text-[#171918] lg:px-6">
       <div className="flex items-center gap-3 min-w-0">
         <button
           type="button"
           onClick={onOpenMobileMenu}
           aria-label="Open menu"
-          className="rounded-lg border border-white/[0.1] bg-[#20292C] p-2 text-[#F0EDE5] lg:hidden"
+          className="border border-[#171918]/15 bg-[#E9E5DA] p-2 text-[#171918] lg:hidden"
         >
           <Menu className="h-4 w-4" />
         </button>
         <div className="min-w-0">
-          <div className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.16em] text-[#9AA8A8]">
+          <div className="flex items-center gap-1.5 font-mono text-[9px] uppercase tracking-[0.2em] text-[#171918]/50">
             <span className="hidden sm:inline">EVENTSHIELD</span>
             <ChevronRight className="hidden sm:inline h-3 w-3" />
-            <span className="truncate text-[#F0EDE5]/80">{activeEvent?.name || 'Workspace'}</span>
+            <span className="truncate">{activeEvent?.name || 'Workspace'}</span>
           </div>
-          <div className="truncate font-display text-sm font-semibold text-[#F0EDE5] sm:text-base">{title}</div>
+          <div className="truncate font-display text-[19px] leading-tight text-[#171918]">{title}</div>
         </div>
       </div>
 
-      <div className="flex items-center gap-2.5">
-        {/* Event Selector */}
+      <div className="flex items-center gap-2">
         <select
           aria-label="Select active event"
           value={activeEvent?.id ?? ''}
           onChange={(e) => onSelectEvent(e.target.value ? Number(e.target.value) : null)}
-          className="hidden md:block max-w-[200px] rounded-lg border border-white/[0.1] bg-[#111719] px-2.5 py-1.5 text-xs font-medium text-[#F0EDE5] focus:border-[#F26A38] focus:outline-none"
+          className="hidden md:block max-w-[200px] border border-[#171918]/15 bg-[#F1EEE6] px-2.5 py-1.5 text-[11px] font-medium text-[#171918] focus:border-[#C8794D] focus:outline-none"
         >
           {events.length === 0 && <option value="">No events</option>}
           {events.map((ev) => (
@@ -69,7 +70,6 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
           ))}
         </select>
 
-        {/* System Status */}
         {activeSimulation ? (
           <Link to="/app/digital-twin" className="hidden sm:block">
             <StatusBadge
@@ -78,85 +78,102 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
             />
           </Link>
         ) : (
-          <span className="hidden lg:inline-flex items-center gap-1.5 rounded-md border border-[#5F9990]/35 bg-[#5F9990]/12 px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider text-[#96dad0]">
+          <span className="hidden lg:inline-flex items-center gap-1.5 border border-[#718477]/45 bg-[#718477]/10 px-2.5 py-1 font-mono text-[9px] uppercase tracking-[0.16em] text-[#56675c]">
             <Activity className="h-3 w-3" />
             Nominal
           </span>
         )}
 
-        {/* Notifications */}
         <div className="relative">
           <button
             type="button"
             onClick={() => { setNotifOpen((v) => !v); setMenuOpen(false); }}
             aria-label="Notifications"
-            className="relative rounded-lg border border-white/[0.1] bg-[#20292C] p-2 text-[#F0EDE5] hover:border-[#F26A38]/45"
+            className="relative border border-[#171918]/15 bg-[#F1EEE6] p-2 text-[#171918] hover:border-[#C8794D]/70"
           >
             <Bell className="h-4 w-4" />
             {notifications.length > 0 && (
-              <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-[#F26A38] text-[9px] font-bold text-[#111719]">
+              <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-[#C8794D] text-[9px] font-bold text-[#171918]">
                 {notifications.length}
               </span>
             )}
           </button>
-          {notifOpen && (
-            <div className="absolute right-0 mt-2 w-80 rounded-xl border border-white/[0.1] bg-[#20292C] p-3 shadow-elevated z-50">
-              <div className="mb-2 flex items-center justify-between">
-                <span className="font-mono text-[10px] uppercase tracking-widest text-[#9AA8A8]">Notifications</span>
-                <button type="button" onClick={() => setNotifOpen(false)} className="text-xs text-[#9AA8A8] hover:text-[#F0EDE5]">Close</button>
+          <AnimatePresence>
+            {notifOpen && (
+            <motion.div
+              variants={dropdownVariants}
+              initial="hidden"
+              animate="visible"
+              exit="exit"
+              className="absolute right-0 z-50 mt-2 w-80 border border-[#171918]/12 bg-[#F1EEE6] p-3 shadow-elevated"
+            >
+              <div className="mb-2 flex items-center justify-between border-b border-[#171918]/10 pb-2">
+                <span className="font-mono text-[9px] uppercase tracking-[0.2em] text-[#171918]/55">Notifications</span>
+                <button type="button" onClick={() => setNotifOpen(false)} className="text-[11px] text-[#171918]/60 hover:text-[#171918]">Close</button>
               </div>
               {notifications.length === 0 ? (
-                <p className="py-4 text-center text-xs text-[#9AA8A8]">No active alerts.</p>
+                <p className="py-4 text-center text-[11px] text-[#171918]/55">No active alerts.</p>
               ) : (
-                <div className="space-y-2 max-h-60 overflow-y-auto">
+                <div className="max-h-60 space-y-2 overflow-y-auto">
                   {notifications.map((n) => (
-                    <div key={n.id} className="rounded-lg border border-white/[0.08] bg-[#111719] p-2.5 text-xs">
+                    <div key={n.id} className="border border-[#171918]/10 bg-[#E9E5DA] p-2.5 text-[11px]">
                       <div className="flex items-start justify-between gap-2">
-                        <span className="font-semibold text-[#F0EDE5]">{n.title}</span>
-                        <button type="button" onClick={() => onDismissNotification(n.id)} className="text-[#9AA8A8] hover:text-[#F0EDE5]">
+                        <span className="font-semibold text-[#171918]">{n.title}</span>
+                        <button type="button" onClick={() => onDismissNotification(n.id)} className="text-[#171918]/50 hover:text-[#171918]">
                           <X className="h-3.5 w-3.5" />
                         </button>
                       </div>
-                      <p className="mt-0.5 text-[#9AA8A8]">{n.message}</p>
+                      <p className="mt-0.5 text-[#171918]/65">{n.message}</p>
                     </div>
                   ))}
                 </div>
               )}
-            </div>
-          )}
+            </motion.div>
+            )}
+          </AnimatePresence>
         </div>
 
-        {/* User Menu */}
         <div className="relative">
           <button
             type="button"
             onClick={() => { setMenuOpen((v) => !v); setNotifOpen(false); }}
-            className="flex items-center gap-2 rounded-lg border border-white/[0.1] bg-[#20292C] px-2.5 py-1.5 text-xs text-[#F0EDE5] hover:border-[#5F9990]/50"
+            className="flex items-center gap-2 border border-[#171918]/15 bg-[#F1EEE6] px-2.5 py-1.5 text-[11px] text-[#171918] hover:border-[#C8794D]/70"
           >
-            <span className="flex h-6 w-6 items-center justify-center rounded-md bg-[#F26A38]/20 font-mono text-[11px] font-bold text-[#F26A38]">
+            <span className="flex h-6 w-6 items-center justify-center bg-[#171918] font-mono text-[10px] font-bold text-[#F1EEE6]">
               {(user?.name || 'U')[0].toUpperCase()}
             </span>
-            <span className="hidden sm:inline max-w-[110px] truncate">{user?.name}</span>
-            <ChevronDown className="h-3.5 w-3.5 text-[#9AA8A8]" />
+            <span className="hidden sm:inline max-w-[110px] truncate font-medium">{user?.name}</span>
+            <ChevronDown className="h-3.5 w-3.5 text-[#171918]/50" />
           </button>
-          {menuOpen && (
-            <div className="absolute right-0 mt-2 w-48 rounded-xl border border-white/[0.1] bg-[#20292C] p-1.5 shadow-elevated z-50 text-xs">
-              <div className="border-b border-white/[0.08] px-3 py-2">
-                <div className="font-semibold text-[#F0EDE5] truncate">{user?.name}</div>
-                <div className="text-[11px] text-[#9AA8A8] truncate">{user?.email}</div>
+          <AnimatePresence>
+            {menuOpen && (
+            <motion.div
+              variants={dropdownVariants}
+              initial="hidden"
+              animate="visible"
+              exit="exit"
+              className="absolute right-0 z-50 mt-2 w-52 border border-[#171918]/12 bg-[#F1EEE6] p-1.5 text-[11px] shadow-elevated"
+            >
+              <div className="border-b border-[#171918]/10 px-3 py-2">
+                <div className="font-semibold text-[#171918] truncate">{user?.name}</div>
+                <div className="text-[10px] text-[#171918]/55 truncate">{user?.email}</div>
               </div>
-              <Link to="/app/profile" onClick={() => setMenuOpen(false)} className="mt-1 flex items-center gap-2 rounded-lg px-3 py-2 text-[#F0EDE5] hover:bg-[#273235]">
-                <UserIcon className="h-3.5 w-3.5 text-[#9AA8A8]" /> Profile
+              <Link to="/app/profile" onClick={() => setMenuOpen(false)} className="mt-1 flex items-center gap-2 px-3 py-2 text-[#171918] hover:bg-[#171918]/10">
+                <UserIcon className="h-3.5 w-3.5 text-[#171918]/55" /> Profile
+              </Link>
+              <Link to="/" onClick={() => setMenuOpen(false)} className="flex items-center gap-2 px-3 py-2 text-[#171918] hover:bg-[#171918]/10">
+                <ArrowUpRight className="h-3.5 w-3.5 text-[#171918]/55" /> Homepage
               </Link>
               <button
                 type="button"
                 onClick={onLogout}
-                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-[#ff8e88] hover:bg-[#D94B45]/15"
+                className="flex w-full items-center gap-2 px-3 py-2 text-left text-[#B5544B] hover:bg-[#B5544B]/10"
               >
-                <LogOut className="h-3.5 w-3.5" /> Sign Out
+                <LogOut className="h-3.5 w-3.5" /> {user?.is_demo ? 'Exit workspace' : 'Sign Out'}
               </button>
-            </div>
-          )}
+            </motion.div>
+            )}
+          </AnimatePresence>
         </div>
       </div>
     </header>

@@ -89,7 +89,7 @@ def update_resource(resource_id: int, payload: ResourceUpdate, event: Event = De
         if value is not None or key == "backup_for":
             setattr(resource, key, value)
     if resource.is_backup and not resource.backup_for:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="A backup resource must set backup_for")
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="A backup resource must set backup_for")
     if not resource.is_backup:
         resource.backup_for = None
     db.commit()
@@ -144,7 +144,7 @@ def update_activity(activity_id: int, payload: ActivityUpdate, event: Event = De
         if value is not None:
             setattr(activity, key, value)
     if activity.end_time <= activity.start_time:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="Activity end time must be after its start time")
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Activity end time must be after its start time")
     db.commit()
     db.refresh(activity)
     return _activity_out(activity)
@@ -177,13 +177,13 @@ def create_dependency(payload: DependencyCreate, event: Event = Depends(owned_ev
     source = lookup.get((payload.source_type, payload.source_id))
     target = lookup.get((payload.target_type, payload.target_id))
     if source is None or target is None:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="Source or target node does not belong to this event")
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Source or target node does not belong to this event")
     if payload.source_type == "activity" and payload.target_type == "resource":
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="A resource cannot depend on an activity; reverse the direction")
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="A resource cannot depend on an activity; reverse the direction")
     if payload.source_type == "activity" and payload.target_type == "activity" and payload.dependency_type != "precedes":
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="Activity-to-activity links must use dependency_type 'precedes'")
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Activity-to-activity links must use dependency_type 'precedes'")
     if payload.source_type == "resource" and payload.target_type == "activity" and payload.dependency_type == "precedes":
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="Use 'supports' or 'requires' for resource-to-activity links")
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Use 'supports' or 'requires' for resource-to-activity links")
     for dep in dependencies:
         if (dep.source_type, dep.source_id, dep.target_type, dep.target_id) == (
             payload.source_type, payload.source_id, payload.target_type, payload.target_id

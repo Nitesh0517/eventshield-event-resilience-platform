@@ -91,11 +91,11 @@ const DependenciesInner: React.FC<{ eventId: number; eventName: string }> = ({ e
       const matchesSearch = !search || n.name.toLowerCase().includes(search.toLowerCase());
       const inCrit = highlightCritical && critPathNodes.has(n.node_id);
       const borderCol =
-        selectedNodeId === n.node_id ? '#F26A38' :
-        inCrit ? '#F26A38' :
+        selectedNodeId === n.node_id ? '#C8794D' :
+        inCrit ? '#C8794D' :
         activeSimulation ? stateColor(st) :
-        spofSet.has(n.node_id) ? '#D94B45' :
-        n.kind === 'activity' ? '#5F9990' : '#9AA8A8';
+        spofSet.has(n.node_id) ? '#B5544B' :
+        n.kind === 'activity' ? '#718477' : '#A6A398';
 
       return {
         id: n.node_id,
@@ -106,12 +106,12 @@ const DependenciesInner: React.FC<{ eventId: number; eventName: string }> = ({ e
               <div className="font-mono text-[9px] uppercase tracking-wider" style={{ color: borderCol }}>
                 {n.is_backup ? 'BACKUP' : spofSet.has(n.node_id) ? 'SPOF' : n.category}
               </div>
-              <div className="text-[11px] font-semibold text-[#F0EDE5] truncate max-w-[162px]">{n.name}</div>
+              <div className="text-[11px] font-semibold text-[#F4F0E8] truncate max-w-[162px]">{n.name}</div>
             </div>
           ),
         },
         style: {
-          background: '#20292C',
+          background: '#262b28',
           border: `${inCrit || selectedNodeId === n.node_id ? 2.2 : 1.5}px solid ${borderCol}`,
           borderRadius: 10,
           padding: '6px 10px',
@@ -133,15 +133,15 @@ const DependenciesInner: React.FC<{ eventId: number; eventName: string }> = ({ e
         const hitSim = activeSimulation && activeSimulation.results.cascade.some((c) => c.from_key === e.source && c.to_key === e.target);
         const selRel = selectedNodeId && (e.source === selectedNodeId || e.target === selectedNodeId);
         const critRel = highlightCritical && critPathNodes.has(e.source) && critPathNodes.has(e.target);
-        const stroke = hitSim ? '#D94B45' : selRel || critRel ? '#F26A38' : '#5F9990';
+        const stroke = hitSim ? '#B5544B' : selRel || critRel ? '#C8794D' : '#718477';
         return {
           id: `e-${e.id}`,
           source: e.source,
           target: e.target,
           animated: Boolean(hitSim || selRel || critRel),
           label: `${Math.round(e.strength * 100)}%`,
-          labelStyle: { fill: '#F0EDE5', fontSize: 9, fontFamily: 'JetBrains Mono' },
-          labelBgStyle: { fill: '#111719', fillOpacity: 0.9 },
+          labelStyle: { fill: '#F4F0E8', fontSize: 9, fontFamily: 'JetBrains Mono' },
+          labelBgStyle: { fill: '#171918', fillOpacity: 0.9 },
           markerEnd: { type: MarkerType.ArrowClosed, color: stroke },
           style: { stroke, strokeWidth: hitSim || selRel || critRel ? 2.4 : 1.2, opacity: (selectedNodeId && !selRel) || (highlightCritical && !critRel) ? 0.18 : 0.85 },
         };
@@ -165,9 +165,9 @@ const DependenciesInner: React.FC<{ eventId: number; eventName: string }> = ({ e
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <MetricCard index={0} label="Nodes" value={analysis.counts.resources + analysis.counts.activities} sub={`${analysis.counts.resources} resources · ${analysis.counts.activities} acts`} icon={<GitBranch className="h-4 w-4" />} />
-        <MetricCard index={1} label="Directed Edges" value={analysis.counts.edges} sub="Weighted propagation links" accent="#5F9990" />
-        <MetricCard index={2} label="Single Points of Failure" value={analysis.single_points_of_failure.length} sub="Sole category providers" accent="#D94B45" icon={<AlertTriangle className="h-4 w-4" />} />
-        <MetricCard index={3} label="Cycles Detected" value={analysis.counts.cycles} sub={analysis.has_cycles ? 'Needs review' : 'Acyclic'} accent={analysis.has_cycles ? '#E8B84D' : '#5F9990'} />
+        <MetricCard index={1} label="Directed Edges" value={analysis.counts.edges} sub="Weighted propagation links" accent="#718477" />
+        <MetricCard index={2} label="Single Points of Failure" value={analysis.single_points_of_failure.length} sub="Sole category providers" accent="#B5544B" icon={<AlertTriangle className="h-4 w-4" />} />
+        <MetricCard index={3} label="Cycles Detected" value={analysis.counts.cycles} sub={analysis.has_cycles ? 'Needs review' : 'Acyclic'} accent={analysis.has_cycles ? '#C9A45C' : '#718477'} />
       </div>
 
       {/* Graph Filter Toolbar */}
@@ -196,45 +196,45 @@ const DependenciesInner: React.FC<{ eventId: number; eventName: string }> = ({ e
           <ReactFlow nodes={nodes} edges={edges} fitView onNodeClick={(_, n) => setSelectedNodeId(n.id)} onPaneClick={() => setSelectedNodeId(null)}>
             <Background color="#283438" gap={22} />
             <Controls />
-            <MiniMap nodeColor={() => '#5F9990'} maskColor="rgba(17,23,25,0.78)" />
+            <MiniMap nodeColor={() => '#718477'} maskColor="rgba(17,23,25,0.78)" />
           </ReactFlow>
         </div>
 
         <div className="space-y-4 lg:col-span-3">
           <div className="panel-card p-4 space-y-3">
-            <h3 className="font-display text-sm font-semibold text-[#F0EDE5]">Node Inspector</h3>
+            <h3 className="font-display text-sm font-semibold text-[#F4F0E8]">Node Inspector</h3>
             {selectedMeta ? (
               <div className="space-y-3 text-xs">
                 <div>
-                  <div className="font-display text-base font-bold text-[#F0EDE5]">{selectedMeta.name}</div>
+                  <div className="font-display text-base font-bold text-[#F4F0E8]">{selectedMeta.name}</div>
                   <StatusBadge label={selectedMeta.priority} tone={selectedMeta.priority} />
                 </div>
                 <div>
-                  <div className="font-mono text-[10px] uppercase text-[#9AA8A8] mb-1">Depends On ({incoming.length})</div>
+                  <div className="font-mono text-[10px] uppercase text-[#A6A398] mb-1">Depends On ({incoming.length})</div>
                   {incoming.map((d) => (
-                    <div key={d.id} className="mb-1 flex items-center justify-between rounded bg-[#111719] px-2 py-1">
+                    <div key={d.id} className="mb-1 flex items-center justify-between rounded bg-[#171918] px-2 py-1">
                       <span className="truncate">{d.source_name}</span>
-                      <button type="button" onClick={() => delDep.mutate(d.id)} className="text-[#9AA8A8] hover:text-[#D94B45]"><Trash2 className="h-3.5 w-3.5" /></button>
+                      <button type="button" onClick={() => delDep.mutate(d.id)} className="text-[#A6A398] hover:text-[#B5544B]"><Trash2 className="h-3.5 w-3.5" /></button>
                     </div>
                   ))}
                 </div>
                 <div>
-                  <div className="font-mono text-[10px] uppercase text-[#9AA8A8] mb-1">Supports ({outgoing.length})</div>
+                  <div className="font-mono text-[10px] uppercase text-[#A6A398] mb-1">Supports ({outgoing.length})</div>
                   {outgoing.map((d) => (
-                    <div key={d.id} className="mb-1 flex items-center justify-between rounded bg-[#111719] px-2 py-1">
+                    <div key={d.id} className="mb-1 flex items-center justify-between rounded bg-[#171918] px-2 py-1">
                       <span className="truncate">{d.target_name} ({Math.round(d.strength * 100)}%)</span>
-                      <button type="button" onClick={() => delDep.mutate(d.id)} className="text-[#9AA8A8] hover:text-[#D94B45]"><Trash2 className="h-3.5 w-3.5" /></button>
+                      <button type="button" onClick={() => delDep.mutate(d.id)} className="text-[#A6A398] hover:text-[#B5544B]"><Trash2 className="h-3.5 w-3.5" /></button>
                     </div>
                   ))}
                 </div>
               </div>
             ) : (
-              <p className="text-xs text-[#9AA8A8]">Select any node to inspect upstream dependencies and downstream cascade blast radius.</p>
+              <p className="text-xs text-[#A6A398]">Select any node to inspect upstream dependencies and downstream cascade blast radius.</p>
             )}
           </div>
 
           <form onSubmit={(e) => { e.preventDefault(); if (srcKey && tgtKey) addDep.mutate(); }} className="panel-card p-4 space-y-2.5 text-xs">
-            <h3 className="font-display text-sm font-semibold text-[#F0EDE5]">Add Dependency</h3>
+            <h3 className="font-display text-sm font-semibold text-[#F4F0E8]">Add Dependency</h3>
             <select className={inputCls} value={srcKey} onChange={(e) => setSrcKey(e.target.value)}>
               <option value="">Source (provider)…</option>
               {resources.map((r) => <option key={`r-${r.id}`} value={`resource:${r.id}`}>[RES] {r.name}</option>)}

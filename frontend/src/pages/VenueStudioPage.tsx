@@ -37,8 +37,25 @@ const VenueStudioInner: React.FC<{ eventId: number; eventName: string }> = ({ ev
   const resourcesQ = useQuery({ queryKey: ['resources', eventId], queryFn: () => modelApi.resources(eventId) });
 
   const [floorId, setFloorId] = useState<number | null>(null);
-  const [rooms, setRooms] = useState<VenueRoom[]>([]);
-  const [objects, setObjects] = useState<VenueObject[]>([]);
+  // Local draft overlay on top of the fetched layout; it resets when a newer layout version arrives.
+  const [draft, setDraft] = useState<{ version: number; rooms: VenueRoom[]; objects: VenueObject[] } | null>(null);
+  const layoutVersion = layoutQ.dataUpdatedAt;
+  const rooms = draft?.version === layoutVersion ? draft.rooms : (layoutQ.data?.rooms ?? []);
+  const objects = draft?.version === layoutVersion ? draft.objects : (layoutQ.data?.objects ?? []);
+  const updateDraft = (
+    updater: (base: { rooms: VenueRoom[]; objects: VenueObject[] }) => { rooms: VenueRoom[]; objects: VenueObject[] },
+  ) =>
+    setDraft((current) => {
+      const base =
+        current && current.version === layoutVersion
+          ? { rooms: current.rooms, objects: current.objects }
+          : { rooms: layoutQ.data?.rooms ?? [], objects: layoutQ.data?.objects ?? [] };
+      return { version: layoutVersion, ...updater(base) };
+    });
+  const setRooms = (updater: VenueRoom[] | ((rows: VenueRoom[]) => VenueRoom[])) =>
+    updateDraft((base) => ({ ...base, rooms: typeof updater === 'function' ? updater(base.rooms) : updater }));
+  const setObjects = (updater: VenueObject[] | ((rows: VenueObject[]) => VenueObject[])) =>
+    updateDraft((base) => ({ ...base, objects: typeof updater === 'function' ? updater(base.objects) : updater }));
   const [history, setHistory] = useState<Array<{ rooms: VenueRoom[]; objects: VenueObject[] }>>([]);
   const [future, setFuture] = useState<Array<{ rooms: VenueRoom[]; objects: VenueObject[] }>>([]);
   const [selection, setSelection] = useState<Selection>(null);
@@ -46,43 +63,41 @@ const VenueStudioInner: React.FC<{ eventId: number; eventName: string }> = ({ ev
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [newFloorName, setNewFloorName] = useState('');
-  const [planBlobUrl, setPlanBlobUrl] = useState<string | null>(null);
+  const [planBlob, setPlanBlob] = useState<{ floorId: number; filename: string; url: string } | null>(null);
   const dragRef = useRef<{ kind: 'room' | 'object' | 'resize' | 'pan'; id?: number; startX: number; startY: number; origX: number; origY: number; origW?: number; origD?: number } | null>(null);
   const svgRef = useRef<SVGSVGElement | null>(null);
 
-  useEffect(() => {
-    if (layoutQ.data) {
-      setRooms(layoutQ.data.rooms);
-      setObjects(layoutQ.data.objects);
-      if (!floorId && layoutQ.data.floors[0]) {
-        setFloorId(layoutQ.data.floors[0].id);
-      }
-    }
-  }, [layoutQ.data]);
-
   const activeFloor = layoutQ.data?.floors.find((f) => f.id === floorId) || layoutQ.data?.floors[0];
+  const activeFloorId = activeFloor?.id;
+  const planFilename = activeFloor?.floor_plan_filename;
+  const planMime = activeFloor?.floor_plan_mime;
 
-  // Fetch floor-plan reference with auth token if present
+  // Fetch floor-plan reference with auth token if present. No synchronous state writes here.
   useEffect(() => {
     let active = true;
+    let createdUrl: string | null = null;
+    if (!activeFloorId || !planFilename || planMime === 'application/pdf') return;
     const token = useAppStore.getState().token;
-    if (!activeFloor?.floor_plan_filename || activeFloor.floor_plan_mime === 'application/pdf') {
-      setPlanBlobUrl(null);
-      return;
-    }
-    fetch(venueApi.floorPlanUrl(eventId, activeFloor.id), {
+    fetch(venueApi.floorPlanUrl(eventId, activeFloorId), {
       headers: token ? { Authorization: `Bearer ${token}` } : {},
     })
       .then((r) => (r.ok ? r.blob() : null))
       .then((blob) => {
-        if (!active) return;
-        if (blob) setPlanBlobUrl(URL.createObjectURL(blob));
+        if (!active || !blob) return;
+        createdUrl = URL.createObjectURL(blob);
+        setPlanBlob({ floorId: activeFloorId, filename: planFilename, url: createdUrl });
       })
-      .catch(() => setPlanBlobUrl(null));
+      .catch(() => undefined);
     return () => {
       active = false;
+      if (createdUrl) URL.revokeObjectURL(createdUrl);
     };
-  }, [activeFloor?.id, activeFloor?.floor_plan_filename, activeFloor?.floor_plan_mime, eventId]);
+  }, [activeFloorId, planFilename, planMime, eventId]);
+
+  const planBlobUrl =
+    planBlob && activeFloor && planBlob.floorId === activeFloor.id && planBlob.filename === activeFloor.floor_plan_filename
+      ? planBlob.url
+      : null;
 
   const commitHistory = () => {
     setHistory((h) => [...h.slice(-24), { rooms: structuredClone(rooms), objects: structuredClone(objects) }]);
@@ -146,7 +161,7 @@ const VenueStudioInner: React.FC<{ eventId: number; eventName: string }> = ({ ev
         depth: 8,
         height: 4.2,
         capacity: 60,
-        color: '#5F9990',
+        color: '#718477',
         doors: [{ wall: 'south', offset: 0.5, width: 2 }],
       }),
     onSuccess: (rm) => {
@@ -297,8 +312,8 @@ const VenueStudioInner: React.FC<{ eventId: number; eventName: string }> = ({ ev
               onClick={() => { setFloorId(f.id); setSelection(null); }}
               className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
                 f.id === activeFloor?.id
-                  ? 'border-[#F26A38] bg-[#F26A38]/15 text-[#F0EDE5]'
-                  : 'border-white/[0.1] bg-[#111719] text-[#9AA8A8] hover:text-[#F0EDE5]'
+                  ? 'border-[#C8794D] bg-[#C8794D]/15 text-[#F4F0E8]'
+                  : 'border-white/[0.1] bg-[#171918] text-[#A6A398] hover:text-[#F4F0E8]'
               }`}
             >
               L{f.level} · {f.name}
@@ -309,7 +324,7 @@ const VenueStudioInner: React.FC<{ eventId: number; eventName: string }> = ({ ev
               value={newFloorName}
               onChange={(e) => setNewFloorName(e.target.value)}
               placeholder="New floor name"
-              className="w-32 rounded-lg border border-white/[0.1] bg-[#111719] px-2 py-1 text-xs text-[#F0EDE5]"
+              className="w-32 rounded-lg border border-white/[0.1] bg-[#171918] px-2 py-1 text-xs text-[#F4F0E8]"
             />
             <Button size="sm" variant="secondary" onClick={() => addFloorMut.mutate()}><Plus className="h-3.5 w-3.5" />Floor</Button>
           </div>
@@ -325,11 +340,11 @@ const VenueStudioInner: React.FC<{ eventId: number; eventName: string }> = ({ ev
             <Grid3x3 className="h-3.5 w-3.5" />Snap {snap ? 'ON' : 'OFF'}
           </Button>
           <Button size="sm" variant="secondary" onClick={() => setZoom((z) => Math.max(0.5, z - 0.15))}><ZoomOut className="h-3.5 w-3.5" /></Button>
-          <span className="font-mono text-xs text-[#9AA8A8] w-11 text-center">{Math.round(zoom * 100)}%</span>
+          <span className="font-mono text-xs text-[#A6A398] w-11 text-center">{Math.round(zoom * 100)}%</span>
           <Button size="sm" variant="secondary" onClick={() => setZoom((z) => Math.min(2.2, z + 0.15))}><ZoomIn className="h-3.5 w-3.5" /></Button>
           {activeFloor && (
-            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-white/[0.1] bg-[#20292C] px-2.5 py-1.5 text-xs text-[#F0EDE5] hover:border-[#F26A38]/50">
-              <Upload className="h-3.5 w-3.5 text-[#F26A38]" />
+            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-white/[0.1] bg-[#262b28] px-2.5 py-1.5 text-xs text-[#F4F0E8] hover:border-[#C8794D]/50">
+              <Upload className="h-3.5 w-3.5 text-[#C8794D]" />
               Plan Ref
               <input
                 type="file"
@@ -345,13 +360,13 @@ const VenueStudioInner: React.FC<{ eventId: number; eventName: string }> = ({ ev
       {/* Editor Canvas + Inspector */}
       <div className="grid gap-4 lg:grid-cols-12">
         <div className="panel-card relative overflow-hidden lg:col-span-9 p-2">
-          <div className="mb-2 flex items-center justify-between px-2 text-[11px] font-mono text-[#9AA8A8]">
+          <div className="mb-2 flex items-center justify-between px-2 text-[11px] font-mono text-[#A6A398]">
             <span>{activeFloor ? `${activeFloor.width_m}m × ${activeFloor.depth_m}m blueprint · drag rooms/objects, drag orange corner to resize` : 'Create a floor to start designing'}</span>
             {activeFloor?.floor_plan_filename && (
-              <span className="text-[#E8B84D]">Reference attached (trace manually — no fake auto-conversion)</span>
+              <span className="text-[#C9A45C]">Reference attached (trace manually — no fake auto-conversion)</span>
             )}
           </div>
-          <div className="overflow-auto rounded-lg border border-white/[0.08] bg-[#111719] max-h-[600px]">
+          <div className="overflow-auto rounded-lg border border-white/[0.08] bg-[#171918] max-h-[600px]">
             <svg
               ref={svgRef}
               viewBox={`${-pan.x} ${-pan.y} ${vw / zoom} ${vh / zoom}`}
@@ -375,7 +390,7 @@ const VenueStudioInner: React.FC<{ eventId: number; eventName: string }> = ({ ev
                   <path d={`M ${scale * 5} 0 L 0 0 0 ${scale * 5}`} fill="none" stroke="rgba(119,129,135,0.28)" strokeWidth="1" />
                 </pattern>
               </defs>
-              <rect x={0} y={0} width={vw} height={vh} fill="url(#grid-5m)" stroke="#9AA8A8" strokeOpacity={0.35} />
+              <rect x={0} y={0} width={vw} height={vh} fill="url(#grid-5m)" stroke="#A6A398" strokeOpacity={0.35} />
               {planBlobUrl && (
                 <image href={planBlobUrl} x={0} y={0} width={vw} height={vh} opacity={activeFloor?.floor_plan_opacity ?? 0.35} preserveAspectRatio="xMidYMid meet" />
               )}
@@ -399,12 +414,12 @@ const VenueStudioInner: React.FC<{ eventId: number; eventName: string }> = ({ ev
                       width={r.width * scale}
                       height={r.depth * scale}
                       rx={4}
-                      fill={r.color || '#5F9990'}
+                      fill={r.color || '#718477'}
                       fillOpacity={0.18}
-                      stroke={isSel ? '#F26A38' : r.color || '#5F9990'}
+                      stroke={isSel ? '#C8794D' : r.color || '#718477'}
                       strokeWidth={isSel ? 2.6 : 1.5}
                     />
-                    <text x={8} y={18} fill="#F0EDE5" fontSize="11" fontWeight="600" fontFamily="Space Grotesk, sans-serif">
+                    <text x={8} y={18} fill="#F4F0E8" fontSize="11" fontWeight="600" fontFamily="Space Grotesk, sans-serif">
                       {r.name}
                     </text>
                     <text x={8} y={32} fill="#9aa5ab" fontSize="9.5" fontFamily="JetBrains Mono, monospace">
@@ -417,7 +432,7 @@ const VenueStudioInner: React.FC<{ eventId: number; eventName: string }> = ({ ev
                       width={10}
                       height={10}
                       rx={2}
-                      fill="#F26A38"
+                      fill="#C8794D"
                       className="cursor-nwse-resize"
                       onPointerDown={(e) => {
                         e.stopPropagation();
@@ -434,11 +449,11 @@ const VenueStudioInner: React.FC<{ eventId: number; eventName: string }> = ({ ev
               {floorObjects.map((o) => {
                 const isSel = selection?.kind === 'object' && selection.id === o.id;
                 const fill =
-                  o.object_type === 'generator' ? '#F26A38' :
-                  o.object_type === 'server_rack' ? '#5F9990' :
-                  o.object_type === 'water_tank' ? '#5F9990' :
-                  o.object_type === 'first_aid' ? '#D94B45' :
-                  o.object_type === 'food_station' ? '#E8B84D' : '#F0EDE5';
+                  o.object_type === 'generator' ? '#C8794D' :
+                  o.object_type === 'server_rack' ? '#718477' :
+                  o.object_type === 'water_tank' ? '#718477' :
+                  o.object_type === 'first_aid' ? '#B5544B' :
+                  o.object_type === 'food_station' ? '#C9A45C' : '#F4F0E8';
                 return (
                   <g
                     key={o.id}
@@ -457,10 +472,10 @@ const VenueStudioInner: React.FC<{ eventId: number; eventName: string }> = ({ ev
                       rx={3}
                       fill={fill}
                       fillOpacity={0.35}
-                      stroke={isSel ? '#F26A38' : fill}
+                      stroke={isSel ? '#C8794D' : fill}
                       strokeWidth={isSel ? 2.4 : 1.1}
                     />
-                    <text x={3} y={11} fill="#F0EDE5" fontSize="8" fontFamily="JetBrains Mono, monospace">
+                    <text x={3} y={11} fill="#F4F0E8" fontSize="8" fontFamily="JetBrains Mono, monospace">
                       {o.name.slice(0, 12)}
                     </text>
                   </g>
@@ -473,7 +488,7 @@ const VenueStudioInner: React.FC<{ eventId: number; eventName: string }> = ({ ev
         {/* Right Inspector & Object Palette */}
         <div className="space-y-4 lg:col-span-3">
           <div className="panel-card p-4 space-y-3">
-            <h3 className="font-display text-sm font-semibold text-[#F0EDE5]">Place Objects</h3>
+            <h3 className="font-display text-sm font-semibold text-[#F4F0E8]">Place Objects</h3>
             <div className="grid grid-cols-2 gap-1.5">
               {OBJECT_TYPES.slice(0, 12).map((t) => (
                 <button
@@ -481,7 +496,7 @@ const VenueStudioInner: React.FC<{ eventId: number; eventName: string }> = ({ ev
                   type="button"
                   disabled={!activeFloor}
                   onClick={() => addObjMut.mutate(t)}
-                  className="rounded-md border border-white/[0.08] bg-[#111719] px-2 py-1.5 text-left font-mono text-[10px] uppercase text-[#F0EDE5] hover:border-[#F26A38]/60 hover:text-[#F26A38]"
+                  className="rounded-md border border-white/[0.08] bg-[#171918] px-2 py-1.5 text-left font-mono text-[10px] uppercase text-[#F4F0E8] hover:border-[#C8794D]/60 hover:text-[#C8794D]"
                 >
                   + {t.replace('_', ' ')}
                 </button>
@@ -491,11 +506,11 @@ const VenueStudioInner: React.FC<{ eventId: number; eventName: string }> = ({ ev
 
           <div className="panel-card p-4 space-y-3">
             <div className="flex items-center justify-between">
-              <h3 className="font-display text-sm font-semibold text-[#F0EDE5]">
+              <h3 className="font-display text-sm font-semibold text-[#F4F0E8]">
                 {selectedRoom ? 'Edit Room' : selectedObj ? 'Edit Object' : 'Inspector'}
               </h3>
               {selection && (
-                <button type="button" onClick={deleteSelected} className="text-[#D94B45] hover:opacity-80">
+                <button type="button" onClick={deleteSelected} className="text-[#B5544B] hover:opacity-80">
                   <Trash2 className="h-4 w-4" />
                 </button>
               )}
@@ -567,7 +582,7 @@ const VenueStudioInner: React.FC<{ eventId: number; eventName: string }> = ({ ev
                 <Button size="sm" className="w-full" onClick={saveSelected}><Save className="h-3.5 w-3.5" />Save Object</Button>
               </div>
             ) : (
-              <p className="text-xs text-[#9AA8A8]">Click any room or object on the blueprint canvas to inspect, link resources, resize, rotate or delete it.</p>
+              <p className="text-xs text-[#A6A398]">Click any room or object on the blueprint canvas to inspect, link resources, resize, rotate or delete it.</p>
             )}
           </div>
         </div>

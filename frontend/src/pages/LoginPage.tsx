@@ -53,19 +53,19 @@ export const LoginPage: React.FC = () => {
   };
 
   return (
-    <div className="blueprint-grid flex min-h-screen items-center justify-center bg-[#111719] px-4 py-12">
+    <div className="blueprint-grid flex min-h-screen items-center justify-center bg-[#171918] px-4 py-12">
       <div className="panel-card w-full max-w-md p-8 shadow-panel">
         <div className="mb-6 flex justify-between items-center">
           <Link to="/">
             <BrandLogo />
           </Link>
-          <span className="font-mono text-[10px] uppercase tracking-widest text-[#9AA8A8]">Auth Portal</span>
+          <span className="font-mono text-[10px] uppercase tracking-widest text-[#A6A398]">Auth Portal</span>
         </div>
-        <h1 className="font-display text-2xl font-bold text-[#F0EDE5]">Sign in to Command Centre</h1>
-        <p className="mt-1 text-sm text-[#9AA8A8]">Access your events, digital twins and failure simulations.</p>
+        <h1 className="font-display text-2xl font-bold text-[#F4F0E8]">Sign in to Command Centre</h1>
+        <p className="mt-1 text-sm text-[#A6A398]">Access your events, digital twins and failure simulations.</p>
 
         {error && (
-          <div className="mt-4 rounded-lg border border-[#D94B45]/40 bg-[#D94B45]/10 px-3 py-2 text-xs text-[#ff8680]">
+          <div className="mt-4 rounded-lg border border-[#B5544B]/40 bg-[#B5544B]/10 px-3 py-2 text-xs text-[#ff8680]">
             {error}
           </div>
         )}
@@ -83,10 +83,10 @@ export const LoginPage: React.FC = () => {
           </Button>
         </form>
 
-        <div className="my-5 flex items-center gap-3 text-[11px] font-mono uppercase text-[#9AA8A8]">
-          <div className="h-px flex-1 bg-[#9AA8A8]/25" />
+        <div className="my-5 flex items-center gap-3 text-[11px] font-mono uppercase text-[#A6A398]">
+          <div className="h-px flex-1 bg-[#A6A398]/25" />
           or
-          <div className="h-px flex-1 bg-[#9AA8A8]/25" />
+          <div className="h-px flex-1 bg-[#A6A398]/25" />
         </div>
 
         <Button variant="teal" className="w-full" onClick={handleDemo} disabled={demoLoading}>
@@ -94,9 +94,9 @@ export const LoginPage: React.FC = () => {
           {demoLoading ? 'Launching TECHFEST 2027…' : 'Try Live Demo (No Password Needed)'}
         </Button>
 
-        <p className="mt-6 text-center text-xs text-[#9AA8A8]">
+        <p className="mt-6 text-center text-xs text-[#A6A398]">
           New organiser?{' '}
-          <Link to="/register" className="text-[#F26A38] hover:underline">
+          <Link to="/register" className="text-[#C8794D] hover:underline">
             Create an account
           </Link>
         </p>

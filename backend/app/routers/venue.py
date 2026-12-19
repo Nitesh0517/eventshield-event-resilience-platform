@@ -59,7 +59,7 @@ def _ensure_resource_ref(db: Session, event: Event, resource_id: int | None) -> 
         return
     res = db.get(Resource, resource_id)
     if res is None or res.event_id != event.id:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="Referenced resource does not belong to this event")
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Referenced resource does not belong to this event")
 
 
 def _ensure_room_ref(db: Session, event: Event, room_id: int | None) -> None:
@@ -67,7 +67,7 @@ def _ensure_room_ref(db: Session, event: Event, room_id: int | None) -> None:
         return
     rm = db.get(VenueRoom, room_id)
     if rm is None or rm.event_id != event.id:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="Referenced room does not belong to this event")
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Referenced room does not belong to this event")
 
 
 # ------------------------------------------------------------ Participants
@@ -187,7 +187,7 @@ async def upload_floor_plan(
     ext = ALLOWED_PLAN_MIMES.get(mime)
     if ext is None:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail="Only PNG, JPG, and PDF floor-plan reference files are allowed.",
         )
     content = await file.read(MAX_UPLOAD_BYTES + 1)

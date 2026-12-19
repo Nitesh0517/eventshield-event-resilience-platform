@@ -10,6 +10,7 @@ Returns original, disrupted and revised schedules with explicit reasons and conf
 """
 from __future__ import annotations
 
+import math
 from collections import deque
 from typing import Any
 
@@ -37,18 +38,30 @@ def _rooms(resources: list[Any], event: Any, activities: list[Any], resource_imp
                 "capacity": int(r.available_quantity or 0),
                 "resource_id": r.id,
                 "blocked": resource_impacts.get(r.id, 0.0) >= THRESHOLD_FAILED,
+                # Only rooms backed by a configured resource have a trusted capacity.
+                "candidate": True,
             }
     for activity in activities:
         if activity.room and activity.room not in rooms:
+            # A room name used by an activity but absent from the room inventory has
+            # no verified capacity. It can keep its existing activity, but it is
+            # never offered as an alternative for relocation.
             rooms[activity.room] = {
                 "name": activity.room,
-                "capacity": int(getattr(event, "venue_capacity", 0) or 0),
+                "capacity": 0,
                 "resource_id": None,
                 "blocked": False,
+                "candidate": False,
             }
     if not rooms:
         name = getattr(event, "venue_name", "") or "Main Hall"
-        rooms[name] = {"name": name, "capacity": int(getattr(event, "venue_capacity", 0) or 0), "resource_id": None, "blocked": False}
+        rooms[name] = {
+            "name": name,
+            "capacity": int(getattr(event, "venue_capacity", 0) or 0),
+            "resource_id": None,
+            "blocked": False,
+            "candidate": True,
+        }
     return rooms
 
 
@@ -278,8 +291,12 @@ def build_schedule(
         if dep.target_type == "activity" and dep.source_type == "resource" and dep.source_id in by_res:
             res = by_res[dep.source_id]
             activity_dep_categories.setdefault(dep.target_id, set()).add(res.category)
-            if res.category == "equipment" and not res.is_backup and res.available_quantity >= 1:
-                act_exclusive_equip.setdefault(dep.target_id, []).append((res.id, int(res.available_quantity)))
+            if (res.category == "equipment" or res.category in PERSONNEL_CATEGORIES) and not res.is_backup and res.available_quantity >= 1:
+                # Only units that survive the simulated impact may be shared between overlapping activities.
+                usable_ratio = max(0.0, 1.0 - float(resource_impacts.get(res.id, 0.0)))
+                # A partly working unit is still usable by one session; a failed unit (0 left) is not.
+                usable_units = math.ceil(round(res.available_quantity * usable_ratio, 6))
+                act_exclusive_equip.setdefault(dep.target_id, []).append((res.id, usable_units))
 
     activity_ids = {a.id for a in activities}
     preds = _predecessor_map(dependencies, activity_ids)
@@ -316,8 +333,26 @@ def build_schedule(
     changes: dict[int, dict[str, Any]] = {}
     revised: list[dict[str, Any]] = []
 
-    unaffected = [a for a in activities if not is_affected(a)]
-    affected = _topo_priority_sort([a for a in activities if is_affected(a)], preds)
+    # A successor of an affected predecessor must also be re-checked, otherwise moving the
+    # predecessor later would silently break the 'precedes' order.
+    affected_ids = {a.id for a in activities if is_affected(a)}
+    changed_flag = True
+    while changed_flag:
+        changed_flag = False
+        for dep in dependencies:
+            if (
+                dep.source_type == "activity"
+                and dep.target_type == "activity"
+                and dep.dependency_type == "precedes"
+                and dep.source_id in affected_ids
+                and dep.target_id in activity_ids
+                and dep.target_id not in affected_ids
+            ):
+                affected_ids.add(dep.target_id)
+                changed_flag = True
+
+    unaffected = [a for a in activities if a.id not in affected_ids]
+    affected = _topo_priority_sort([a for a in activities if a.id in affected_ids], preds)
 
     def record(activity: Any, new_room: str, new_start: int, new_end: int, change_type: str, reason: str) -> None:
         delay = new_start - to_minutes(activity.start_time)
@@ -360,7 +395,10 @@ def build_schedule(
     def candidate_rooms(activity: Any, exclude: str | None = None) -> list[str]:
         options = [
             r for r in rooms.values()
-            if not r["blocked"] and r["name"] != exclude and (r["capacity"] <= 0 or r["capacity"] >= int(activity.expected_attendance or 0))
+            if r.get("candidate", True)
+            and not r["blocked"]
+            and r["name"] != exclude
+            and (r["capacity"] <= 0 or r["capacity"] >= int(activity.expected_attendance or 0))
         ]
         options.sort(key=lambda r: (r["name"] != activity.room, r["capacity"] if r["capacity"] > 0 else 10**9, r["name"]))
         return [r["name"] for r in options]
@@ -374,9 +412,10 @@ def build_schedule(
         covered_cats = dep_cats & backup_categories
         pred_min_start = max((placed_times[p][1] for p in preds.get(a.id, []) if p in placed_times), default=window_start)
 
-        # Attempt 1: same time (if precedes satisfied), alternative room.
+        # Attempt 1: same time (if precedes satisfied), alternative room. Only a blocked room
+        # justifies moving rooms; resource outages covered by backups stay in the same room.
         relocated = False
-        if start >= pred_min_start and (room_blocked or covered_cats or not dep_cats):
+        if start >= pred_min_start and room_blocked:
             for room_name in candidate_rooms(a, exclude=a.room):
                 if room_name != a.room and _fits(room_name, start, start + duration, a, rooms, placed, equip_placed, act_exclusive_equip):
                     _place(room_name, start, start + duration, a.id, placed, equip_placed, act_exclusive_equip)
@@ -400,6 +439,20 @@ def build_schedule(
                 if _fits(room_name, slot, slot + duration, a, rooms, placed, equip_placed, act_exclusive_equip):
                     _place(room_name, slot, slot + duration, a.id, placed, equip_placed, act_exclusive_equip)
                     delay = slot - start
+                    if slot == start and room_name == a.room and buffer_minutes == 0 and not room_blocked:
+                        # The original room and time are feasible: this is not a real schedule change.
+                        if covered_cats:
+                            kept_reason = f"Backup coverage ({', '.join(sorted(covered_cats))}) keeps this activity in its original room and time."
+                        elif impact >= THRESHOLD_DEGRADED:
+                            kept_reason = (
+                                f"Kept in the original room and time; resource impact ({round(impact * 100)}%) is below the "
+                                f"failure threshold, so the session runs in degraded mode."
+                            )
+                        else:
+                            kept_reason = "Kept in the original room and time."
+                        record(a, room_name, slot, slot + duration, "unchanged", kept_reason)
+                        placed_ok = True
+                        break
                     if room_blocked:
                         reason = (
                             f"Room '{a.room}' is unavailable and no alternative room was free at {a.start_time}. "
@@ -453,7 +506,10 @@ def build_schedule(
             )
 
     revised.sort(key=lambda item: (item["start_time"], item["room"], item["activity_id"]))
-    revised_conflicts = detect_schedule_conflicts(revised, rooms, resources, dependencies)
+    # Unresolved sessions need a manual decision; they are not part of the proposed plan,
+    # so they must not be reported as conflicts inside that plan.
+    scheduled_revised = [item for item in revised if item.get("change_type") != "unresolved"]
+    revised_conflicts = detect_schedule_conflicts(scheduled_revised, rooms, resources, dependencies)
     change_list = [changes[a.id] for a in sorted(activities, key=lambda x: (to_minutes(x.start_time), x.id)) if a.id in changes]
 
     counts = {"relocate": 0, "reschedule": 0, "unchanged": 0, "unresolved": 0}

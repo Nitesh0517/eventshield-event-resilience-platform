@@ -109,8 +109,8 @@ export const CreateEventPage: React.FC = () => {
       />
 
       {/* Optional Gemini Natural Language Extractor */}
-      <div className="panel-card border-[#F26A38]/35 p-5">
-        <div className="mb-2 flex items-center gap-2 font-mono text-[11px] uppercase tracking-wider text-[#F26A38]">
+      <div className="panel-card border-[#C8794D]/35 p-5">
+        <div className="mb-2 flex items-center gap-2 font-mono text-[11px] uppercase tracking-wider text-[#C8794D]">
           <Sparkles className="h-4 w-4" />
           Optional AI Assistant (Gemini)
         </div>
@@ -126,12 +126,12 @@ export const CreateEventPage: React.FC = () => {
             {aiLoading ? 'Extracting…' : 'Draft with AI'}
           </Button>
         </div>
-        {aiNote && <p className="mt-2 text-xs text-[#E8B84D]">{aiNote}</p>}
+        {aiNote && <p className="mt-2 text-xs text-[#C9A45C]">{aiNote}</p>}
       </div>
 
       <form onSubmit={handleSubmit(onSubmit)} className="panel-card space-y-5 p-6">
         {error && (
-          <div className="rounded-lg border border-[#D94B45]/40 bg-[#D94B45]/10 px-3 py-2 text-xs text-[#ff8680]">
+          <div className="rounded-lg border border-[#B5544B]/40 bg-[#B5544B]/10 px-3 py-2 text-xs text-[#ff8680]">
             {error}
           </div>
         )}
@@ -195,8 +195,8 @@ export const CreateEventPage: React.FC = () => {
           </Field>
         </div>
 
-        <label className="flex items-center gap-2.5 rounded-lg border border-[#5F9990]/35 bg-[#5F9990]/10 p-3 text-xs text-[#F0EDE5]">
-          <input type="checkbox" className="accent-[#F26A38]" {...register('starter_template')} />
+        <label className="flex items-center gap-2.5 rounded-lg border border-[#718477]/35 bg-[#718477]/10 p-3 text-xs text-[#F4F0E8]">
+          <input type="checkbox" className="accent-[#C8794D]" {...register('starter_template')} />
           Generate editable starter template (resources, backup generator, activities, dependencies &amp; ground-floor 3D layout)
         </label>
 

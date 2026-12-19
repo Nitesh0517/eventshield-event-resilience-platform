@@ -173,6 +173,7 @@ def generate_recovery_plan(
         recommendations.append(item)
 
     primaries = [r for r in resources if not r.is_backup]
+    inventory_names = {str(getattr(r, "name", "")).strip().lower() for r in resources}
     impacted = [
         r for r in primaries
         if r.id in target_ids or resource_impacts.get(r.id, 0.0) >= THRESHOLD_DEGRADED or r.status in ("failed", "degraded")
@@ -248,6 +249,10 @@ def generate_recovery_plan(
 
         playbook = PLAYBOOK.get(category)
         if playbook:
+            # Only claim a required item is on hand when it matches a configured resource.
+            playbook_available = all(
+                req.strip().lower() in inventory_names for req in playbook["resources_required"]
+            )
             add(
                 {
                     "id": f"playbook-{category}-{resource.id}",
@@ -255,7 +260,7 @@ def generate_recovery_plan(
                     "problem": f"{resource.name} ({category_label}) is {round1(impact * 100)}% unavailable.",
                     "action": playbook["action"],
                     "resources_required": list(playbook["resources_required"]),
-                    "resource_available": True,
+                    "resource_available": playbook_available,
                     "expected_impact": playbook["expected_impact"],
                     "priority": priority if not backups else "high",
                     "reason": playbook["reason"],
@@ -318,7 +323,11 @@ def generate_recovery_plan(
                 }
             )
 
+    impacted_ids = {r.id for r in impacted}
     for item in gaps.get("shortage_items", [])[:5]:
+        # Only surface baseline gaps that belong to a resource affected by this scenario.
+        if item["resource_id"] not in impacted_ids:
+            continue
         add(
             {
                 "id": f"gap-{item['resource_id']}",

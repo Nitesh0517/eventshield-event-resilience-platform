@@ -101,7 +101,10 @@ def propagate_impact(graph: nx.DiGraph, initial: dict[str, float]) -> dict[str, 
 
 
 def _graph_payload(graph: nx.DiGraph) -> dict[str, list[dict[str, Any]]]:
-    nodes = [{"node_id": node_id, **data} for node_id, data in graph.nodes(data=True)]
+    nodes = [
+        {**data, "node_id": node_id, "node_db_id": data.get("node_id"), "node_id_num": data.get("node_id")}
+        for node_id, data in graph.nodes(data=True)
+    ]
     edges = [{"source": source, "target": target, **data} for source, target, data in graph.edges(data=True)]
     return {"nodes": nodes, "edges": edges}
 

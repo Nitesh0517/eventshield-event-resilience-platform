@@ -195,6 +195,8 @@ export const simApi = {
   ) => api.post<RecoveryPlan>(`/events/${eventId}/recovery-plans`, payload).then((r) => r.data),
   applyRecoveryPlan: (eventId: number, planId: number) =>
     api.post<RecoveryPlan>(`/events/${eventId}/recovery-plans/${planId}/apply`).then((r) => r.data),
+  restoreRecoveryPlan: (eventId: number, planId: number) =>
+    api.post<RecoveryPlan>(`/events/${eventId}/recovery-plans/${planId}/restore`).then((r) => r.data),
 };
 
 // Analytics & Reports
