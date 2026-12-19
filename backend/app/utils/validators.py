@@ -1,0 +1,18 @@
+"""Small validation and parsing helpers shared by routers."""
+from __future__ import annotations
+
+import re
+
+SAFE_TEXT = re.compile(r"[<>]")
+EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
+
+def clean_text(value: str | None, max_length: int = 4000) -> str:
+    """Trim text and strip angle brackets to keep stored content safe for rendering."""
+    if not value:
+        return ""
+    return SAFE_TEXT.sub("", str(value)).strip()[:max_length]
+
+
+def is_email(value: str | None) -> bool:
+    return bool(value and EMAIL_RE.match(value))
