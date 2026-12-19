@@ -4,10 +4,12 @@ export default {
   theme: {
     extend: {
       colors: {
-        obsidian: '#15191B',
-        graphite: '#202629',
-        'graphite-light': '#293135',
+        obsidian: '#111719',
+        'surface-2': '#192124',
+        graphite: '#20292C',
+        elevated: '#273235',
         ivory: '#F0EDE5',
+        muted: '#9AA8A8',
         orange: {
           signal: '#F26A38',
           hover: '#ff7d4d',
@@ -16,7 +18,6 @@ export default {
           ops: '#5F9990',
           deep: '#416e67',
         },
-        steel: '#778187',
         warn: '#E8B84D',
         crit: '#D94B45',
       },
@@ -26,9 +27,8 @@ export default {
         mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
       },
       boxShadow: {
-        panel: '0 10px 30px rgba(0,0,0,0.35)',
-        glow: '0 0 24px rgba(242,106,56,0.22)',
-        tealGlow: '0 0 20px rgba(95,153,144,0.22)',
+        panel: '0 10px 30px rgba(0,0,0,0.42)',
+        elevated: '0 18px 44px rgba(0,0,0,0.52)',
       },
     },
   },

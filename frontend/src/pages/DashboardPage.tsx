@@ -1,13 +1,17 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
+import { motion } from 'framer-motion';
 import {
   Activity,
   AlertTriangle,
+  ArrowUpRight,
   Box,
+  Calendar,
+  CalendarClock,
   Flame,
   GitBranch,
-  Layers,
+  MapPin,
   Package,
   ShieldCheck,
   Users,
@@ -18,289 +22,336 @@ import {
   BarChart,
   CartesianGrid,
   Cell,
+  Pie,
+  PieChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from 'recharts';
 import { EventGuard } from '../hooks/useActiveEvent';
-import { analyticsApi, getErrorMessage } from '../services/api';
+import { analyticsApi, getErrorMessage, modelApi } from '../services/api';
 import { useAppStore } from '../store/useAppStore';
 import {
   Button,
+  ChartCard,
   ErrorState,
   LoadingState,
   MetricCard,
-  PageHeader,
+  RiskIndicator,
   StatusBadge,
 } from '../components/common/ui';
 import { formatDate, formatDateTime, stateColor } from '../utils/format';
+import type { EventItem } from '../types';
 
 export const DashboardPage: React.FC = () => (
-  <EventGuard>
-    {(event) => <DashboardInner eventId={event.id} eventName={event.name} eventDate={event.event_date} venue={event.venue_name} participants={event.expected_participants} />}
-  </EventGuard>
+  <EventGuard>{(event) => <DashboardInner event={event} />}</EventGuard>
 );
 
-const DashboardInner: React.FC<{
-  eventId: number;
-  eventName: string;
-  eventDate: string;
-  venue: string;
-  participants: number;
-}> = ({ eventId, eventName, eventDate, venue, participants }) => {
+const DashboardInner: React.FC<{ event: EventItem }> = ({ event }) => {
   const activeSim = useAppStore((s) => s.activeSimulation);
   const { data, isLoading, error, refetch } = useQuery({
-    queryKey: ['analytics', eventId],
-    queryFn: () => analyticsApi.get(eventId),
+    queryKey: ['analytics', event.id],
+    queryFn: () => analyticsApi.get(event.id),
+  });
+  const resourcesQ = useQuery({
+    queryKey: ['resources', event.id],
+    queryFn: () => modelApi.resources(event.id),
   });
 
-  if (isLoading) return <LoadingState label="Aggregating resilience telemetry…" />;
+  if (isLoading) return <LoadingState label="Synchronising command telemetry…" />;
   if (error || !data) return <ErrorState message={getErrorMessage(error)} onRetry={() => refetch()} />;
 
   const score = data.resilience;
-  const componentData = Object.values(score.components).map((c) => ({
-    name: c.label.replace(' readiness', ''),
-    score: c.score,
-    weight: Math.round(c.weight * 100),
+  const infraResources = (resourcesQ.data || []).filter(
+    (r) => !r.is_backup && ['electricity', 'internet', 'water', 'rooms', 'transportation', 'emergency'].includes(r.category)
+  );
+
+  const riskDist = [
+    { name: 'SPOFs', value: data.dependency.single_points_of_failure.length, color: '#D94B45' },
+    { name: 'Shortages', value: data.gaps.totals.items_with_shortage, color: '#E8B84D' },
+    { name: 'Cycles', value: data.dependency.counts.cycles, color: '#F26A38' },
+    { name: 'Healthy Links', value: Math.max(1, data.dependency.counts.edges - data.dependency.single_points_of_failure.length), color: '#5F9990' },
+  ].filter((d) => d.value > 0);
+
+  const utilChart = data.gaps.categories.map((c) => ({
+    name: c.label,
+    coverage: Math.min(140, c.utilisation_percent),
+    allocated: Math.min(140, c.allocation_utilisation_percent),
   }));
+
+  const activeRisksCount = data.dependency.single_points_of_failure.length + data.gaps.totals.items_with_shortage;
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        badge="Command Overview"
-        title={eventName}
-        subtitle={`${formatDate(eventDate)} · ${venue || 'Venue'} · ${participants.toLocaleString()} expected participants`}
-        actions={
-          <>
+      {/* Hero Command Header */}
+      <motion.section
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="panel-card relative overflow-hidden p-6 lg:p-7"
+      >
+        <div className="absolute right-0 top-0 h-full w-1/3 bg-gradient-to-l from-[#F26A38]/[0.07] to-transparent pointer-events-none" />
+        <div className="relative flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+          <div className="space-y-2.5 max-w-2xl">
+            <div className="flex flex-wrap items-center gap-2">
+              <StatusBadge label={event.status} tone="operational" />
+              <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#F26A38]">
+                {event.name} · {event.category}
+              </span>
+            </div>
+            <h1 className="font-display text-2xl font-bold tracking-tight text-[#F0EDE5] sm:text-3xl lg:text-[34px]">
+              Event Intelligence Command Centre
+            </h1>
+            <p className="text-sm leading-relaxed text-[#9AA8A8]">
+              Monitor infrastructure, analyse operational risks, and prepare your event for unexpected disruptions.
+            </p>
+            <div className="flex flex-wrap items-center gap-4 pt-1 font-mono text-[11px] text-[#9AA8A8]">
+              <span className="inline-flex items-center gap-1.5">
+                <Calendar className="h-3.5 w-3.5 text-[#5F9990]" />
+                {formatDate(event.event_date)} · {event.start_time}–{event.end_time}
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <MapPin className="h-3.5 w-3.5 text-[#5F9990]" />
+                {event.venue_name || 'Venue TBD'}
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <Users className="h-3.5 w-3.5 text-[#5F9990]" />
+                {event.expected_participants.toLocaleString()} participants
+              </span>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap gap-2.5 shrink-0">
             <Link to="/app/digital-twin">
-              <Button variant="teal">
+              <Button variant="teal" size="lg">
                 <Box className="h-4 w-4" />
-                Open 3D Twin
+                Launch 3D Twin
               </Button>
             </Link>
             <Link to="/app/simulations">
-              <Button>
+              <Button size="lg">
                 <Flame className="h-4 w-4" />
-                Run Simulation
+                Simulation Lab
               </Button>
             </Link>
-          </>
-        }
-      />
+          </div>
+        </div>
+      </motion.section>
 
       {activeSim && (
-        <div className="panel-card flex flex-wrap items-center justify-between gap-4 border-[#F26A38]/45 bg-[#F26A38]/10 p-4">
-          <div>
+        <div className="panel-card flex flex-wrap items-center justify-between gap-3 border-[#F26A38]/40 bg-[#F26A38]/10 px-5 py-3.5">
+          <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <StatusBadge label={`Active Sim: ${activeSim.results.overall_state}`} tone={activeSim.results.overall_state} />
-              <span className="font-mono text-xs text-[#F0EDE5]">{activeSim.scenario_name}</span>
+              <StatusBadge label={`ACTIVE SIM: ${activeSim.results.overall_state}`} tone={activeSim.results.overall_state} />
+              <span className="truncate font-mono text-xs text-[#F0EDE5]">{activeSim.scenario_name}</span>
             </div>
             <p className="mt-1 text-xs text-[#F0EDE5]/80">{activeSim.results.summary}</p>
           </div>
           <div className="flex gap-2">
-            <Link to="/app/digital-twin">
-              <Button size="sm" variant="teal">View in 3D</Button>
-            </Link>
-            <Link to="/app/recovery">
-              <Button size="sm">Recovery Plan</Button>
-            </Link>
+            <Link to="/app/digital-twin"><Button size="sm" variant="teal">3D Overlay</Button></Link>
+            <Link to="/app/recovery"><Button size="sm">Recovery Plan</Button></Link>
           </div>
         </div>
       )}
 
-      {/* Top KPI Grid */}
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+      {/* 5 Premium KPI Cards */}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         <MetricCard
-          label="Resilience Score"
-          value={`${score.overall}/100`}
-          sub={`${score.label} · illustrative metric`}
-          accent={score.overall >= 70 ? '#5F9990' : score.overall >= 50 ? '#E8B84D' : '#D94B45'}
-          icon={<ShieldCheck className="h-4 w-4" />}
-        />
-        <MetricCard
-          label="Single Points of Failure"
-          value={data.quick_stats.single_points_of_failure}
-          sub={`${data.quick_stats.dependencies} dependency links`}
-          accent={data.quick_stats.single_points_of_failure > 0 ? '#D94B45' : '#5F9990'}
-          icon={<AlertTriangle className="h-4 w-4" />}
-        />
-        <MetricCard
-          label="Resource Shortages"
-          value={data.quick_stats.shortage_items}
-          sub={`${data.quick_stats.resources} total resources`}
-          accent={data.quick_stats.shortage_items > 0 ? '#E8B84D' : '#5F9990'}
+          index={0}
+          label="Total Resources"
+          value={data.quick_stats.resources}
+          sub={`${data.gaps.totals.backup_count} standby backups`}
+          accent="#5F9990"
+          status="tracked"
           icon={<Package className="h-4 w-4" />}
         />
         <MetricCard
-          label="Digital Twin Layout"
-          value={`${data.quick_stats.floors}F / ${data.quick_stats.venue_rooms}R`}
-          sub={`${data.quick_stats.venue_objects} 3D objects placed`}
-          accent="#5F9990"
-          icon={<Layers className="h-4 w-4" />}
+          index={1}
+          label="Resource Availability"
+          value={`${data.gaps.totals.sufficiency_percent}%`}
+          sub={`${data.gaps.totals.items_with_shortage} shortage item(s)`}
+          accent={data.gaps.totals.items_with_shortage > 0 ? '#E8B84D' : '#5F9990'}
+          status={data.gaps.totals.items_with_shortage > 0 ? 'warning' : 'adequate'}
+          icon={<Activity className="h-4 w-4" />}
         />
         <MetricCard
-          label="Simulations Run"
-          value={data.quick_stats.simulations}
-          sub={`Avg impact ${data.quick_stats.average_impact.toFixed(1)}`}
+          index={2}
+          label="Active Risks"
+          value={activeRisksCount}
+          sub={`${data.dependency.single_points_of_failure.length} SPOFs · ${data.gaps.totals.items_with_shortage} gaps`}
+          accent={activeRisksCount > 0 ? '#D94B45' : '#5F9990'}
+          status={activeRisksCount > 3 ? 'high' : activeRisksCount > 0 ? 'moderate' : 'low'}
+          icon={<AlertTriangle className="h-4 w-4" />}
+        />
+        <MetricCard
+          index={3}
+          label="Critical Dependencies"
+          value={data.quick_stats.dependencies}
+          sub={`${data.dependency.critical_paths.length} multi-hop paths`}
           accent="#F26A38"
-          icon={<Activity className="h-4 w-4" />}
+          status={data.dependency.has_cycles ? 'cycles' : 'acyclic'}
+          icon={<GitBranch className="h-4 w-4" />}
+        />
+        <MetricCard
+          index={4}
+          label="Resilience Score"
+          value={score.overall.toFixed(1)}
+          sub="Illustrative weighted index"
+          accent={score.overall >= 70 ? '#5F9990' : score.overall >= 50 ? '#E8B84D' : '#D94B45'}
+          status={score.label}
+          icon={<ShieldCheck className="h-4 w-4" />}
         />
       </div>
 
-      {/* Main Split: Resilience Components + Quick Actions & SPOFs */}
+      {/* Charts Row */}
       <div className="grid gap-6 lg:grid-cols-12">
-        <div className="panel-card p-5 lg:col-span-7">
-          <div className="mb-4 flex items-center justify-between">
-            <div>
-              <h2 className="font-display text-lg font-semibold text-[#F0EDE5]">Resilience Score Breakdown</h2>
-              <p className="text-xs text-[#778187]">Weighted operational readiness (not a certified safety standard)</p>
-            </div>
-            <StatusBadge label={score.label} tone={score.overall >= 70 ? 'operational' : score.overall >= 50 ? 'warning' : 'failed'} />
-          </div>
-          <div className="h-64 w-full">
+        <ChartCard
+          title="Resource Utilisation by Category"
+          subtitle="Available vs required coverage (%) and allocated share (%)"
+          className="lg:col-span-8"
+          action={<Link to="/app/resources" className="inline-flex items-center gap-1 text-xs text-[#F26A38] hover:underline">Manage <ArrowUpRight className="h-3.5 w-3.5" /></Link>}
+        >
+          <div className="h-64">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={componentData} layout="vertical" margin={{ left: 10, right: 20 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(119,129,135,0.18)" />
-                <XAxis type="number" domain={[0, 100]} stroke="#778187" fontSize={11} />
-                <YAxis type="category" dataKey="name" stroke="#F0EDE5" width={110} fontSize={12} />
-                <Tooltip
-                  contentStyle={{ background: '#15191B', border: '1px solid rgba(119,129,135,0.4)', borderRadius: 8, color: '#F0EDE5' }}
-                  formatter={(v: number) => [`${v.toFixed(1)} / 100`, 'Score']}
-                />
-                <Bar dataKey="score" radius={[0, 6, 6, 0]}>
-                  {componentData.map((entry, idx) => (
-                    <Cell
-                      key={idx}
-                      fill={entry.score >= 75 ? '#5F9990' : entry.score >= 50 ? '#E8B84D' : '#D94B45'}
-                    />
-                  ))}
-                </Bar>
+              <BarChart data={utilChart} margin={{ top: 4, right: 8, left: -10, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" vertical={false} />
+                <XAxis dataKey="name" stroke="#9AA8A8" fontSize={11} tickLine={false} axisLine={false} />
+                <YAxis stroke="#9AA8A8" fontSize={11} unit="%" tickLine={false} axisLine={false} />
+                <Tooltip contentStyle={{ background: '#192124', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 10, color: '#F0EDE5', fontSize: 12 }} />
+                <Bar dataKey="coverage" name="Coverage %" fill="#5F9990" radius={[4, 4, 0, 0]} maxBarSize={26} />
+                <Bar dataKey="allocated" name="Allocated %" fill="#F26A38" radius={[4, 4, 0, 0]} maxBarSize={26} />
               </BarChart>
             </ResponsiveContainer>
           </div>
-          <div className="mt-4 grid gap-2 sm:grid-cols-2">
-            {Object.values(score.components).map((c) => (
-              <div key={c.label} className="rounded-lg border border-[#778187]/20 bg-[#15191B] p-2.5 text-xs">
-                <div className="flex items-center justify-between">
-                  <span className="font-medium text-[#F0EDE5]">{c.label}</span>
-                  <span className="font-mono text-[#5F9990]">{Math.round(c.weight * 100)}% wt</span>
-                </div>
-                <p className="mt-1 text-[11px] text-[#778187] line-clamp-2">{c.explanation}</p>
+        </ChartCard>
+
+        <ChartCard title="Risk Distribution" subtitle="Proportional operational risk signals" className="lg:col-span-4">
+          <div className="h-44">
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart>
+                <Pie data={riskDist} dataKey="value" nameKey="name" innerRadius={48} outerRadius={70} paddingAngle={3} stroke="none">
+                  {riskDist.map((entry, idx) => (
+                    <Cell key={idx} fill={entry.color} />
+                  ))}
+                </Pie>
+                <Tooltip contentStyle={{ background: '#192124', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 10, color: '#F0EDE5', fontSize: 12 }} />
+              </PieChart>
+            </ResponsiveContainer>
+          </div>
+          <div className="mt-2 grid grid-cols-2 gap-2 text-xs">
+            {riskDist.map((d) => (
+              <div key={d.name} className="flex items-center justify-between rounded-lg bg-[#111719] px-2.5 py-1.5">
+                <span className="flex items-center gap-1.5 text-[#9AA8A8]">
+                  <span className="h-2 w-2 rounded-full" style={{ backgroundColor: d.color }} />
+                  {d.name}
+                </span>
+                <span className="font-mono font-semibold text-[#F0EDE5] tabular-nums">{d.value}</span>
               </div>
             ))}
           </div>
-        </div>
-
-        <div className="space-y-6 lg:col-span-5">
-          {/* Critical SPOFs */}
-          <div className="panel-card p-5">
-            <div className="mb-3 flex items-center justify-between">
-              <h2 className="font-display text-lg font-semibold text-[#F0EDE5]">Top Single Points of Failure</h2>
-              <Link to="/app/dependencies" className="text-xs text-[#F26A38] hover:underline">
-                View Graph
-              </Link>
-            </div>
-            {data.dependency.single_points_of_failure.length === 0 ? (
-              <p className="text-xs text-[#778187]">No sole-provider vulnerabilities detected.</p>
-            ) : (
-              <div className="space-y-2.5">
-                {data.dependency.single_points_of_failure.slice(0, 5).map((spof) => (
-                  <div key={spof.resource_id} className="rounded-lg border border-[#778187]/20 bg-[#15191B] p-3">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-sm font-medium text-[#F0EDE5]">{spof.name}</span>
-                      <span className="font-mono text-xs text-[#D94B45]">{spof.exposure_percent.toFixed(0)}% exp.</span>
-                    </div>
-                    <p className="mt-1 text-[11px] text-[#778187]">{spof.reason}</p>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* Quick Command Actions */}
-          <div className="panel-card p-5">
-            <h2 className="mb-3 font-display text-lg font-semibold text-[#F0EDE5]">Command Modules</h2>
-            <div className="grid grid-cols-2 gap-2.5">
-              {[
-                { to: '/app/venue-studio', label: 'Venue Studio', icon: Layers },
-                { to: '/app/dependencies', label: 'Dependencies', icon: GitBranch },
-                { to: '/app/stress-test', label: 'Stress Test', icon: Flame },
-                { to: '/app/recovery', label: 'Recovery Plan', icon: Wrench },
-                { to: `/app/events/${eventId}`, label: 'Participants', icon: Users },
-                { to: '/app/reports', label: 'PDF Report', icon: ShieldCheck },
-              ].map((item) => {
-                const Icon = item.icon;
-                return (
-                  <Link
-                    key={item.to}
-                    to={item.to}
-                    className="flex items-center gap-2 rounded-lg border border-[#778187]/25 bg-[#15191B] px-3 py-2.5 text-xs font-medium text-[#F0EDE5] hover:border-[#F26A38]/50 hover:text-[#F26A38] transition-colors"
-                  >
-                    <Icon className="h-4 w-4 text-[#5F9990]" />
-                    {item.label}
-                  </Link>
-                );
-              })}
-            </div>
-          </div>
-        </div>
+        </ChartCard>
       </div>
 
-      {/* Bottom Split: Shortages & Recent Simulations */}
-      <div className="grid gap-6 lg:grid-cols-2">
-        <div className="panel-card p-5">
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="font-display text-lg font-semibold text-[#F0EDE5]">Detected Resource Shortages</h2>
-            <Link to="/app/resources" className="text-xs text-[#F26A38] hover:underline">Manage</Link>
-          </div>
-          {data.gaps.shortage_items.length === 0 ? (
-            <p className="text-xs text-[#5F9990]">All configured resources meet estimated demand.</p>
-          ) : (
-            <div className="space-y-2.5">
-              {data.gaps.shortage_items.slice(0, 6).map((item) => (
-                <div key={item.resource_id} className="flex items-center justify-between rounded-lg border border-[#E8B84D]/25 bg-[#15191B] px-3 py-2.5 text-xs">
-                  <div>
-                    <div className="font-medium text-[#F0EDE5]">{item.name}</div>
-                    <div className="text-[#778187]">
-                      Available {item.available} / Required {item.required} {item.unit}
-                    </div>
+      {/* Infrastructure Status + Critical Dependency Alerts */}
+      <div className="grid gap-6 lg:grid-cols-12">
+        <ChartCard
+          title="Infrastructure Status Panel"
+          subtitle="Live operational readiness of primary utility & venue nodes"
+          className="lg:col-span-7"
+        >
+          <div className="grid gap-2.5 sm:grid-cols-2">
+            {infraResources.slice(0, 8).map((r) => {
+              const simState = activeSim?.results.resource_states.find((s) => s.id === r.id);
+              const statusLabel = simState?.is_target ? 'failed' : simState?.backup_active ? 'recovery' : simState?.state || r.status;
+              const pct = r.required_quantity > 0 ? Math.min(100, Math.round((r.available_quantity / r.required_quantity) * 100)) : 100;
+              return (
+                <div key={r.id} className="rounded-xl border border-white/[0.06] bg-[#192124] p-3 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="truncate text-xs font-medium text-[#F0EDE5]">{r.name}</span>
+                    <StatusBadge label={statusLabel} tone={statusLabel} />
                   </div>
-                  <StatusBadge label={`-${item.shortage} ${item.unit}`} tone="shortage" />
+                  <div className="flex items-center justify-between font-mono text-[10px] text-[#9AA8A8] tabular-nums">
+                    <span className="uppercase">{r.category}</span>
+                    <span>{r.available_quantity} {r.unit} ({pct}%)</span>
+                  </div>
                 </div>
-              ))}
-            </div>
-          )}
-        </div>
-
-        <div className="panel-card p-5">
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="font-display text-lg font-semibold text-[#F0EDE5]">Recent Simulation Runs</h2>
-            <Link to="/app/simulations" className="text-xs text-[#F26A38] hover:underline">Open Lab</Link>
+              );
+            })}
           </div>
+        </ChartCard>
+
+        <ChartCard
+          title="Critical Dependency Alerts"
+          subtitle="Single points of failure requiring backup mitigation"
+          className="lg:col-span-5"
+          action={<Link to="/app/dependencies" className="text-xs text-[#F26A38] hover:underline">Graph →</Link>}
+        >
+          <div className="space-y-2.5">
+            {data.dependency.single_points_of_failure.slice(0, 4).map((s) => (
+              <div key={s.resource_id} className="rounded-xl border border-white/[0.06] bg-[#192124] p-3 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-[#F0EDE5]">{s.name}</span>
+                  <span className="font-mono text-[10px] uppercase text-[#9AA8A8]">{s.category}</span>
+                </div>
+                <RiskIndicator score={s.exposure_percent} label="Cascade Exposure" />
+              </div>
+            ))}
+          </div>
+        </ChartCard>
+      </div>
+
+      {/* Bottom Row: Upcoming Activities & Recent Simulations */}
+      <div className="grid gap-6 lg:grid-cols-2">
+        <ChartCard
+          title="Upcoming Event Activities"
+          subtitle="Scheduled sessions linked to infrastructure dependencies"
+          action={<Link to="/app/schedule" className="inline-flex items-center gap-1 text-xs text-[#F26A38] hover:underline"><CalendarClock className="h-3.5 w-3.5" />Optimiser</Link>}
+        >
+          <div className="space-y-2">
+            {data.activities.slice(0, 5).map((a) => (
+              <div key={a.id} className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.06] bg-[#192124] px-3.5 py-2.5 text-xs">
+                <div className="min-w-0">
+                  <div className="truncate font-medium text-[#F0EDE5]">{a.name}</div>
+                  <div className="text-[11px] text-[#9AA8A8]">{a.room} · {a.expected_attendance} pax</div>
+                </div>
+                <div className="text-right shrink-0">
+                  <div className="font-mono text-[11px] text-[#5F9990] tabular-nums">{a.start_time}–{a.end_time}</div>
+                  <StatusBadge label={a.priority} tone={a.priority} dot={false} />
+                </div>
+              </div>
+            ))}
+          </div>
+        </ChartCard>
+
+        <ChartCard
+          title="Recent Simulation Activity"
+          subtitle="Deterministic outage & recovery runs"
+          action={<Link to="/app/recovery" className="inline-flex items-center gap-1 text-xs text-[#F26A38] hover:underline"><Wrench className="h-3.5 w-3.5" />Recovery</Link>}
+        >
           {data.simulations.length === 0 ? (
-            <p className="text-xs text-[#778187]">No simulations executed yet. Launch one from the Simulation Lab.</p>
+            <div className="flex h-44 flex-col items-center justify-center rounded-xl border border-dashed border-white/[0.1] text-center p-4">
+              <p className="text-xs text-[#9AA8A8]">No simulations executed yet.</p>
+              <Link to="/app/simulations" className="mt-3"><Button size="sm"><Flame className="h-3.5 w-3.5" />Run First Failure Test</Button></Link>
+            </div>
           ) : (
-            <div className="space-y-2.5">
-              {data.simulations.slice(0, 6).map((sim) => (
-                <div key={sim.id} className="flex items-center justify-between rounded-lg border border-[#778187]/20 bg-[#15191B] px-3 py-2.5 text-xs">
+            <div className="space-y-2">
+              {data.simulations.slice(0, 5).map((sim) => (
+                <div key={sim.id} className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.06] bg-[#192124] px-3.5 py-2.5 text-xs">
                   <div className="min-w-0">
                     <div className="truncate font-medium text-[#F0EDE5]">{sim.scenario_name}</div>
-                    <div className="text-[#778187]">
-                      {formatDateTime(sim.created_at)} · {sim.affected_activities} acts affected
-                    </div>
+                    <div className="text-[11px] text-[#9AA8A8]">{formatDateTime(sim.created_at)} · {sim.affected_activities} sessions affected</div>
                   </div>
-                  <div className="flex items-center gap-2 shrink-0">
-                    <span className="font-mono text-xs" style={{ color: stateColor(sim.impact_score > 40 ? 'failed' : sim.impact_score > 15 ? 'warning' : 'operational') }}>
+                  <div className="flex items-center gap-2 shrink-0 font-mono text-[11px] tabular-nums">
+                    <span style={{ color: stateColor(sim.impact_score > 40 ? 'failed' : sim.impact_score > 15 ? 'warning' : 'operational') }}>
                       IMP {sim.impact_score.toFixed(0)}
                     </span>
-                    <span className="font-mono text-xs text-[#5F9990]">RS {sim.resilience_after.toFixed(1)}</span>
+                    <span className="text-[#5F9990]">RS {sim.resilience_after.toFixed(1)}</span>
                   </div>
                 </div>
               ))}
             </div>
           )}
-        </div>
+        </ChartCard>
       </div>
     </div>
   );

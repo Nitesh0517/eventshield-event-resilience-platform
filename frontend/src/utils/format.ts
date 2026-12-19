@@ -1,12 +1,18 @@
 export const PALETTE = {
-  obsidian: '#15191B',
-  graphite: '#202629',
+  primaryBg: '#111719',
+  secondaryBg: '#192124',
+  cardBg: '#20292C',
+  elevated: '#273235',
+  obsidian: '#111719',
+  graphite: '#20292C',
   ivory: '#F0EDE5',
+  muted: '#9AA8A8',
   orange: '#F26A38',
   teal: '#5F9990',
-  steel: '#778187',
+  steel: '#9AA8A8',
   warn: '#E8B84D',
   crit: '#D94B45',
+  border: 'rgba(255,255,255,0.08)',
 } as const;
 
 export function stateColor(state?: string): string {
@@ -26,15 +32,17 @@ export function stateColor(state?: string): string {
     case 'recovering':
       return PALETTE.orange;
     case 'standby':
-      return PALETTE.steel;
+      return PALETTE.muted;
     case 'operational':
     case 'recovered':
     case 'adequate':
     case 'low':
     case 'applied':
+    case 'prepared':
+    case 'resilient':
       return PALETTE.teal;
     default:
-      return PALETTE.steel;
+      return PALETTE.muted;
   }
 }
 

@@ -139,23 +139,23 @@ const ReportsInner: React.FC<{ eventId: number; eventName: string }> = ({ eventI
 
       <div className="grid gap-4 md:grid-cols-3">
         <div className="panel-card p-5">
-          <div className="font-mono text-[10px] uppercase text-[#778187]">Overall Score</div>
+          <div className="font-mono text-[10px] uppercase text-[#9AA8A8]">Overall Score</div>
           <div className="mt-2 font-display text-4xl font-bold text-[#5F9990]">{rep.resilience.overall}</div>
           <div className="mt-1"><StatusBadge label={rep.resilience.label} tone="operational" /></div>
         </div>
         <div className="panel-card p-5">
-          <div className="font-mono text-[10px] uppercase text-[#778187]">Venue Digital Twin</div>
+          <div className="font-mono text-[10px] uppercase text-[#9AA8A8]">Venue Digital Twin</div>
           <div className="mt-2 font-display text-2xl font-bold text-[#F0EDE5]">{rep.venue?.floors || 0} Floors · {rep.venue?.rooms?.length || 0} Rooms</div>
-          <div className="mt-1 text-xs text-[#778187]">{rep.venue?.objects_count || 0} placed objects</div>
+          <div className="mt-1 text-xs text-[#9AA8A8]">{rep.venue?.objects_count || 0} placed objects</div>
         </div>
         <div className="panel-card p-5">
-          <div className="font-mono text-[10px] uppercase text-[#778187]">Critical Exposure</div>
+          <div className="font-mono text-[10px] uppercase text-[#9AA8A8]">Critical Exposure</div>
           <div className="mt-2 font-display text-2xl font-bold text-[#D94B45]">{rep.dependency.single_points_of_failure.length} SPOFs</div>
-          <div className="mt-1 text-xs text-[#778187]">{rep.gaps.totals.items_with_shortage} resource shortage items</div>
+          <div className="mt-1 text-xs text-[#9AA8A8]">{rep.gaps.totals.items_with_shortage} resource shortage items</div>
         </div>
       </div>
 
-      <div className="panel-card p-5 text-xs text-[#778187] flex items-start gap-3">
+      <div className="panel-card p-5 text-xs text-[#9AA8A8] flex items-start gap-3">
         <FileText className="h-5 w-5 shrink-0 text-[#5F9990]" />
         <p>{rep.disclaimer}</p>
       </div>

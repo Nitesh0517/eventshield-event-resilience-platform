@@ -1,6 +1,7 @@
 import React from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MotionConfig } from 'framer-motion';
 import { useAppStore } from './store/useAppStore';
 import { AppShell } from './layouts/AppShell';
 import { LandingPage } from './pages/LandingPage';
@@ -43,6 +44,7 @@ const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) =
 
 export function App() {
   return (
+    <MotionConfig reducedMotion="user">
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
         <Routes>
@@ -85,6 +87,7 @@ export function App() {
         </Routes>
       </BrowserRouter>
     </QueryClientProvider>
+    </MotionConfig>
   );
 }
 

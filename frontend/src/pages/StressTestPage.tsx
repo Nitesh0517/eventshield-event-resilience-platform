@@ -71,7 +71,7 @@ const StressTestInner: React.FC<{ eventId: number; eventName: string }> = ({ eve
         <div className="panel-card flex flex-col items-center justify-center p-14 text-center">
           <ShieldAlert className="h-10 w-10 text-[#F26A38]/60 mb-3" />
           <h3 className="font-display text-lg font-semibold text-[#F0EDE5]">Ready to stress-test</h3>
-          <p className="mt-1 max-w-md text-xs text-[#778187]">Click &ldquo;Run Stress Test&rdquo; to compute vulnerability rankings, worst-case combinations, activity failure frequencies and a resource×activity heatmap matrix.</p>
+          <p className="mt-1 max-w-md text-xs text-[#9AA8A8]">Click &ldquo;Run Stress Test&rdquo; to compute vulnerability rankings, worst-case combinations, activity failure frequencies and a resource×activity heatmap matrix.</p>
         </div>
       ) : (
         <>
@@ -89,9 +89,9 @@ const StressTestInner: React.FC<{ eventId: number; eventName: string }> = ({ eve
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={result.vulnerability_ranking.slice(0, 8)} layout="vertical" margin={{ left: 16 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke="rgba(119,129,135,0.18)" />
-                    <XAxis type="number" domain={[0, 100]} stroke="#778187" fontSize={11} />
+                    <XAxis type="number" domain={[0, 100]} stroke="#9AA8A8" fontSize={11} />
                     <YAxis type="category" dataKey="name" stroke="#F0EDE5" width={135} fontSize={11} />
-                    <Tooltip contentStyle={{ background: '#15191B', border: '1px solid rgba(119,129,135,0.4)', borderRadius: 8, color: '#F0EDE5' }} />
+                    <Tooltip contentStyle={{ background: '#111719', border: '1px solid rgba(119,129,135,0.4)', borderRadius: 8, color: '#F0EDE5' }} />
                     <Bar dataKey="solo_impact_score" radius={[0, 5, 5, 0]}>
                       {result.vulnerability_ranking.slice(0, 8).map((v, idx) => (
                         <Cell key={idx} fill={v.solo_impact_score >= 50 ? '#D94B45' : v.solo_impact_score >= 20 ? '#E8B84D' : '#5F9990'} />
@@ -109,9 +109,9 @@ const StressTestInner: React.FC<{ eventId: number; eventName: string }> = ({ eve
                   <div key={f.activity_id} className="space-y-1 text-xs">
                     <div className="flex justify-between">
                       <span className="text-[#F0EDE5] font-medium">{f.name}</span>
-                      <span className="font-mono text-[#778187]">{f.failure_count} hits ({f.failure_rate_percent}%)</span>
+                      <span className="font-mono text-[#9AA8A8]">{f.failure_count} hits ({f.failure_rate_percent}%)</span>
                     </div>
-                    <div className="h-2 rounded-full bg-[#15191B] overflow-hidden">
+                    <div className="h-2 rounded-full bg-[#111719] overflow-hidden">
                       <div className="h-full rounded-full bg-[#F26A38]" style={{ width: `${Math.min(100, f.failure_rate_percent)}%` }} />
                     </div>
                   </div>
@@ -126,14 +126,14 @@ const StressTestInner: React.FC<{ eventId: number; eventName: string }> = ({ eve
               <h2 className="mb-3 font-display text-lg font-semibold text-[#F0EDE5]">Resource × Activity Vulnerability Matrix (%)</h2>
               <table className="w-full text-left text-[11px] font-mono">
                 <thead>
-                  <tr className="border-b border-[#778187]/25 text-[#778187]">
+                  <tr className="border-b border-white/[0.08] text-[#9AA8A8]">
                     <th className="py-2 pr-3">Resource</th>
                     {activityNames.map((a) => (
                       <th key={a} className="py-2 px-2 text-center max-w-[90px] truncate">{a.slice(0, 12)}</th>
                     ))}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#778187]/15">
+                <tbody className="divide-y divide-white/[0.06]">
                   {result.vulnerability_matrix.map((row) => (
                     <tr key={row.resource_id}>
                       <td className="py-2 pr-3 text-[#F0EDE5] whitespace-nowrap">{row.resource_name}</td>
@@ -157,7 +157,7 @@ const StressTestInner: React.FC<{ eventId: number; eventName: string }> = ({ eve
           <div className="panel-card p-5 overflow-x-auto">
             <h2 className="mb-3 font-display text-lg font-semibold text-[#F0EDE5]">Worst-Case Scenarios</h2>
             <table className="w-full text-left text-xs">
-              <thead className="border-b border-[#778187]/25 font-mono uppercase text-[#778187]">
+              <thead className="border-b border-white/[0.08] font-mono uppercase text-[#9AA8A8]">
                 <tr>
                   <th className="py-2 pr-3">Scenario</th>
                   <th className="py-2 pr-3">Mode</th>
@@ -167,11 +167,11 @@ const StressTestInner: React.FC<{ eventId: number; eventName: string }> = ({ eve
                   <th className="py-2">Recovery</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#778187]/15">
+              <tbody className="divide-y divide-white/[0.06]">
                 {result.worst_case_scenarios.map((s, i) => (
                   <tr key={i}>
                     <td className="py-2 pr-3 font-medium text-[#F0EDE5]">{s.scenario_name}</td>
-                    <td className="py-2 pr-3 font-mono text-[#778187]">{s.mode}</td>
+                    <td className="py-2 pr-3 font-mono text-[#9AA8A8]">{s.mode}</td>
                     <td className="py-2 pr-3 font-mono text-[#D94B45]">{s.impact_score.toFixed(1)}</td>
                     <td className="py-2 pr-3 font-mono text-[#5F9990]">{s.resilience_after.toFixed(1)}</td>
                     <td className="py-2 pr-3 font-mono">{s.affected_activities}</td>

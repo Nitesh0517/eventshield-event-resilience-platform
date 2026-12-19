@@ -45,16 +45,16 @@ export const RegisterPage: React.FC = () => {
   };
 
   return (
-    <div className="blueprint-grid flex min-h-screen items-center justify-center bg-[#15191B] px-4 py-12">
+    <div className="blueprint-grid flex min-h-screen items-center justify-center bg-[#111719] px-4 py-12">
       <div className="panel-card w-full max-w-md p-8 shadow-panel">
         <div className="mb-6 flex items-center justify-between">
           <Link to="/">
             <BrandLogo />
           </Link>
-          <span className="font-mono text-[10px] uppercase tracking-widest text-[#778187]">Register</span>
+          <span className="font-mono text-[10px] uppercase tracking-widest text-[#9AA8A8]">Register</span>
         </div>
         <h1 className="font-display text-2xl font-bold text-[#F0EDE5]">Create Organiser Account</h1>
-        <p className="mt-1 text-sm text-[#778187]">Start modelling event venues, dependencies and resilience plans.</p>
+        <p className="mt-1 text-sm text-[#9AA8A8]">Start modelling event venues, dependencies and resilience plans.</p>
 
         {error && (
           <div className="mt-4 rounded-lg border border-[#D94B45]/40 bg-[#D94B45]/10 px-3 py-2 text-xs text-[#ff8680]">
@@ -81,7 +81,7 @@ export const RegisterPage: React.FC = () => {
           </Button>
         </form>
 
-        <p className="mt-6 text-center text-xs text-[#778187]">
+        <p className="mt-6 text-center text-xs text-[#9AA8A8]">
           Already registered?{' '}
           <Link to="/login" className="text-[#F26A38] hover:underline">
             Sign in

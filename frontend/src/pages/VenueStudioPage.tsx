@@ -298,7 +298,7 @@ const VenueStudioInner: React.FC<{ eventId: number; eventName: string }> = ({ ev
               className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
                 f.id === activeFloor?.id
                   ? 'border-[#F26A38] bg-[#F26A38]/15 text-[#F0EDE5]'
-                  : 'border-[#778187]/30 bg-[#15191B] text-[#778187] hover:text-[#F0EDE5]'
+                  : 'border-white/[0.1] bg-[#111719] text-[#9AA8A8] hover:text-[#F0EDE5]'
               }`}
             >
               L{f.level} · {f.name}
@@ -309,7 +309,7 @@ const VenueStudioInner: React.FC<{ eventId: number; eventName: string }> = ({ ev
               value={newFloorName}
               onChange={(e) => setNewFloorName(e.target.value)}
               placeholder="New floor name"
-              className="w-32 rounded-lg border border-[#778187]/30 bg-[#15191B] px-2 py-1 text-xs text-[#F0EDE5]"
+              className="w-32 rounded-lg border border-white/[0.1] bg-[#111719] px-2 py-1 text-xs text-[#F0EDE5]"
             />
             <Button size="sm" variant="secondary" onClick={() => addFloorMut.mutate()}><Plus className="h-3.5 w-3.5" />Floor</Button>
           </div>
@@ -325,10 +325,10 @@ const VenueStudioInner: React.FC<{ eventId: number; eventName: string }> = ({ ev
             <Grid3x3 className="h-3.5 w-3.5" />Snap {snap ? 'ON' : 'OFF'}
           </Button>
           <Button size="sm" variant="secondary" onClick={() => setZoom((z) => Math.max(0.5, z - 0.15))}><ZoomOut className="h-3.5 w-3.5" /></Button>
-          <span className="font-mono text-xs text-[#778187] w-11 text-center">{Math.round(zoom * 100)}%</span>
+          <span className="font-mono text-xs text-[#9AA8A8] w-11 text-center">{Math.round(zoom * 100)}%</span>
           <Button size="sm" variant="secondary" onClick={() => setZoom((z) => Math.min(2.2, z + 0.15))}><ZoomIn className="h-3.5 w-3.5" /></Button>
           {activeFloor && (
-            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#778187]/35 bg-[#202629] px-2.5 py-1.5 text-xs text-[#F0EDE5] hover:border-[#F26A38]/50">
+            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-white/[0.1] bg-[#20292C] px-2.5 py-1.5 text-xs text-[#F0EDE5] hover:border-[#F26A38]/50">
               <Upload className="h-3.5 w-3.5 text-[#F26A38]" />
               Plan Ref
               <input
@@ -345,13 +345,13 @@ const VenueStudioInner: React.FC<{ eventId: number; eventName: string }> = ({ ev
       {/* Editor Canvas + Inspector */}
       <div className="grid gap-4 lg:grid-cols-12">
         <div className="panel-card relative overflow-hidden lg:col-span-9 p-2">
-          <div className="mb-2 flex items-center justify-between px-2 text-[11px] font-mono text-[#778187]">
+          <div className="mb-2 flex items-center justify-between px-2 text-[11px] font-mono text-[#9AA8A8]">
             <span>{activeFloor ? `${activeFloor.width_m}m × ${activeFloor.depth_m}m blueprint · drag rooms/objects, drag orange corner to resize` : 'Create a floor to start designing'}</span>
             {activeFloor?.floor_plan_filename && (
               <span className="text-[#E8B84D]">Reference attached (trace manually — no fake auto-conversion)</span>
             )}
           </div>
-          <div className="overflow-auto rounded-lg border border-[#778187]/25 bg-[#15191B] max-h-[600px]">
+          <div className="overflow-auto rounded-lg border border-white/[0.08] bg-[#111719] max-h-[600px]">
             <svg
               ref={svgRef}
               viewBox={`${-pan.x} ${-pan.y} ${vw / zoom} ${vh / zoom}`}
@@ -375,7 +375,7 @@ const VenueStudioInner: React.FC<{ eventId: number; eventName: string }> = ({ ev
                   <path d={`M ${scale * 5} 0 L 0 0 0 ${scale * 5}`} fill="none" stroke="rgba(119,129,135,0.28)" strokeWidth="1" />
                 </pattern>
               </defs>
-              <rect x={0} y={0} width={vw} height={vh} fill="url(#grid-5m)" stroke="#778187" strokeOpacity={0.35} />
+              <rect x={0} y={0} width={vw} height={vh} fill="url(#grid-5m)" stroke="#9AA8A8" strokeOpacity={0.35} />
               {planBlobUrl && (
                 <image href={planBlobUrl} x={0} y={0} width={vw} height={vh} opacity={activeFloor?.floor_plan_opacity ?? 0.35} preserveAspectRatio="xMidYMid meet" />
               )}
@@ -481,7 +481,7 @@ const VenueStudioInner: React.FC<{ eventId: number; eventName: string }> = ({ ev
                   type="button"
                   disabled={!activeFloor}
                   onClick={() => addObjMut.mutate(t)}
-                  className="rounded-md border border-[#778187]/25 bg-[#15191B] px-2 py-1.5 text-left font-mono text-[10px] uppercase text-[#F0EDE5] hover:border-[#F26A38]/60 hover:text-[#F26A38]"
+                  className="rounded-md border border-white/[0.08] bg-[#111719] px-2 py-1.5 text-left font-mono text-[10px] uppercase text-[#F0EDE5] hover:border-[#F26A38]/60 hover:text-[#F26A38]"
                 >
                   + {t.replace('_', ' ')}
                 </button>
@@ -567,7 +567,7 @@ const VenueStudioInner: React.FC<{ eventId: number; eventName: string }> = ({ ev
                 <Button size="sm" className="w-full" onClick={saveSelected}><Save className="h-3.5 w-3.5" />Save Object</Button>
               </div>
             ) : (
-              <p className="text-xs text-[#778187]">Click any room or object on the blueprint canvas to inspect, link resources, resize, rotate or delete it.</p>
+              <p className="text-xs text-[#9AA8A8]">Click any room or object on the blueprint canvas to inspect, link resources, resize, rotate or delete it.</p>
             )}
           </div>
         </div>

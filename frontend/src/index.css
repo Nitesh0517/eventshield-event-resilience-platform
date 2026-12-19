@@ -2,13 +2,27 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --bg-primary: #111719;
+  --bg-secondary: #192124;
+  --bg-card: #20292c;
+  --bg-elevated: #273235;
+  --text-primary: #f0ede5;
+  --text-secondary: #9aa8a8;
+  --accent-orange: #f26a38;
+  --accent-teal: #5f9990;
+  --accent-warn: #e8b84d;
+  --accent-crit: #d94b45;
+  --border-subtle: rgba(255, 255, 255, 0.08);
+}
+
 @layer base {
   html,
   body,
   #root {
     min-height: 100%;
-    background-color: #15191b;
-    color: #f0ede5;
+    background-color: var(--bg-primary);
+    color: var(--text-primary);
     font-family: Inter, system-ui, -apple-system, sans-serif;
   }
 
@@ -17,68 +31,96 @@
   h3,
   h4 {
     font-family: 'Space Grotesk', system-ui, sans-serif;
+    letter-spacing: -0.02em;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent-orange);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
 
 .blueprint-grid {
+  background-color: #111719;
   background-image:
-    linear-gradient(rgba(119, 129, 135, 0.08) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(119, 129, 135, 0.08) 1px, transparent 1px);
-  background-size: 32px 32px;
+    linear-gradient(rgba(255, 255, 255, 0.028) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.028) 1px, transparent 1px);
+  background-size: 36px 36px;
 }
 
 .panel-card {
-  background: linear-gradient(180deg, rgba(32, 38, 41, 0.96), rgba(26, 31, 34, 0.96));
-  border: 1px solid rgba(119, 129, 135, 0.22);
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-subtle);
   border-radius: 14px;
 }
 
+.panel-elevated {
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+}
+
 .panel-interactive {
-  transition: border-color 180ms ease, transform 180ms ease, box-shadow 180ms ease;
+  transition: border-color 180ms ease, background-color 180ms ease, box-shadow 180ms ease;
 }
 
 .panel-interactive:hover {
-  border-color: rgba(242, 106, 56, 0.45);
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.36);
+  border-color: rgba(242, 106, 56, 0.42);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }
 
 /* Custom slim scrollbar */
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
 }
 ::-webkit-scrollbar-track {
-  background: #15191b;
+  background: #111719;
 }
 ::-webkit-scrollbar-thumb {
-  background: #333c41;
+  background: #2e3b3f;
   border-radius: 999px;
 }
 ::-webkit-scrollbar-thumb:hover {
   background: #5f9990;
 }
 
-/* React Flow dark command-centre overrides */
+/* React Flow architectural dark overrides */
 .react-flow__node {
   font-family: Inter, system-ui, sans-serif;
 }
 .react-flow__controls {
-  background: #202629 !important;
-  border: 1px solid rgba(119, 129, 135, 0.3) !important;
+  background: #20292c !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
   border-radius: 10px !important;
   overflow: hidden;
 }
 .react-flow__controls-button {
-  background: #202629 !important;
-  border-bottom: 1px solid rgba(119, 129, 135, 0.2) !important;
+  background: #20292c !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
   fill: #f0ede5 !important;
 }
 .react-flow__controls-button:hover {
-  background: #2c3539 !important;
+  background: #273235 !important;
 }
 .react-flow__minimap {
-  background: #15191b !important;
-  border: 1px solid rgba(119, 129, 135, 0.3) !important;
+  background: #111719 !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
   border-radius: 10px !important;
 }
 .react-flow__attribution {

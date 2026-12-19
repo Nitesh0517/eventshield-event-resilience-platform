@@ -13,6 +13,7 @@ interface TwinSceneProps {
   activeFloorId: number | 'all';
   showConduits: boolean;
   showLabels: boolean;
+  hiddenCategories?: string[];
   selected: { kind: 'room' | 'object'; id: number } | null;
   onSelect: (sel: { kind: 'room' | 'object'; id: number } | null) => void;
   resetSignal: number;
@@ -246,6 +247,7 @@ export const DigitalTwinScene: React.FC<TwinSceneProps> = ({
   activeFloorId,
   showConduits,
   showLabels,
+  hiddenCategories = [],
   selected,
   onSelect,
   resetSignal,
@@ -296,8 +298,8 @@ export const DigitalTwinScene: React.FC<TwinSceneProps> = ({
 
   return (
     <Canvas shadows camera={{ position: [42, 34, 48], fov: 42 }} onPointerMissed={() => onSelect(null)}>
-      <color attach="background" args={['#15191B']} />
-      <fog attach="fog" args={['#15191B', 85, 190]} />
+      <color attach="background" args={['#111719']} />
+      <fog attach="fog" args={['#111719', 88, 195]} />
 
       <ambientLight intensity={0.48} />
       <directionalLight position={[40, 60, 35]} intensity={1.15} castShadow shadow-mapSize={[2048, 2048]} />
@@ -341,7 +343,13 @@ export const DigitalTwinScene: React.FC<TwinSceneProps> = ({
               />
             ))}
 
-            {floorObjects.map((o) => (
+            {floorObjects
+              .filter((o) => {
+                if (!o.resource_id || hiddenCategories.length === 0) return true;
+                const r = resources.find((x) => x.id === o.resource_id);
+                return !r || !hiddenCategories.includes(r.category);
+              })
+              .map((o) => (
               <ObjectMesh
                 key={o.id}
                 obj={o}

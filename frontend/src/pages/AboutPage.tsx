@@ -4,13 +4,13 @@ import { ArrowLeft, Shield } from 'lucide-react';
 import { BrandLogo, Button } from '../components/common/ui';
 
 export const AboutPage: React.FC = () => (
-  <div className="blueprint-grid min-h-screen bg-[#15191B] px-4 py-12 text-[#F0EDE5]">
+  <div className="blueprint-grid min-h-screen bg-[#111719] px-4 py-12 text-[#F0EDE5]">
     <div className="mx-auto max-w-4xl space-y-8">
       <div className="flex items-center justify-between">
         <Link to="/">
           <BrandLogo />
         </Link>
-        <Link to="/" className="inline-flex items-center gap-1.5 text-xs text-[#778187] hover:text-[#F0EDE5]">
+        <Link to="/" className="inline-flex items-center gap-1.5 text-xs text-[#9AA8A8] hover:text-[#F0EDE5]">
           <ArrowLeft className="h-3.5 w-3.5" />
           Back home
         </Link>
@@ -21,7 +21,7 @@ export const AboutPage: React.FC = () => (
           <Shield className="h-7 w-7 text-[#F26A38]" />
           <h1 className="font-display text-3xl font-bold">About EVENTSHIELD</h1>
         </div>
-        <p className="text-sm leading-relaxed text-[#778187]">
+        <p className="text-sm leading-relaxed text-[#9AA8A8]">
           EVENTSHIELD is an intelligent event resilience and failure simulation platform built for HACKDAY 2.0
           by Nitesh Kumar Barnwal (<span className="font-mono text-[#F0EDE5]">Nitesh0517</span>). Unlike traditional
           event tools focused only on ticketing and schedules, EVENTSHIELD models an event&apos;s physical venue,
@@ -35,9 +35,9 @@ export const AboutPage: React.FC = () => (
             ['3D Digital Twin', 'Real interactive Three.js / React Three Fiber venue geometry driven directly by backend layout data and simulation outputs.'],
             ['Responsible Use', 'Resilience scores and simulations are illustrative planning aids, not certified safety guarantees. Always retain real emergency plans and qualified staff.'],
           ].map(([title, desc]) => (
-            <div key={title} className="rounded-xl border border-[#778187]/25 bg-[#15191B] p-4">
+            <div key={title} className="rounded-xl border border-white/[0.08] bg-[#111719] p-4">
               <h3 className="font-display text-base font-semibold text-[#F0EDE5]">{title}</h3>
-              <p className="mt-1.5 text-xs leading-relaxed text-[#778187]">{desc}</p>
+              <p className="mt-1.5 text-xs leading-relaxed text-[#9AA8A8]">{desc}</p>
             </div>
           ))}
         </div>

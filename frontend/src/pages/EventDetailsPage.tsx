@@ -89,26 +89,26 @@ export const EventDetailsPage: React.FC = () => {
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="panel-card p-4">
-          <div className="font-mono text-[10px] uppercase text-[#778187]">Schedule Window</div>
+          <div className="font-mono text-[10px] uppercase text-[#9AA8A8]">Schedule Window</div>
           <div className="mt-1 font-display text-lg font-bold text-[#F0EDE5]">{ev.event_date}</div>
-          <div className="text-xs text-[#778187]">{ev.start_time} – {ev.end_time}</div>
+          <div className="text-xs text-[#9AA8A8]">{ev.start_time} – {ev.end_time}</div>
         </div>
         <div className="panel-card p-4">
-          <div className="font-mono text-[10px] uppercase text-[#778187]">Venue Capacity</div>
+          <div className="font-mono text-[10px] uppercase text-[#9AA8A8]">Venue Capacity</div>
           <div className="mt-1 font-display text-lg font-bold text-[#F0EDE5]">{ev.venue_capacity} seats</div>
-          <div className="text-xs text-[#778187]">{ev.venue_name} · {ev.rooms_count} rooms</div>
+          <div className="text-xs text-[#9AA8A8]">{ev.venue_name} · {ev.rooms_count} rooms</div>
         </div>
         <div className="panel-card p-4">
-          <div className="font-mono text-[10px] uppercase text-[#778187]">Expected Attendance</div>
+          <div className="font-mono text-[10px] uppercase text-[#9AA8A8]">Expected Attendance</div>
           <div className="mt-1 font-display text-lg font-bold text-[#F0EDE5]">{ev.expected_participants}</div>
-          <div className="text-xs text-[#778187]">{people.length} roster entries</div>
+          <div className="text-xs text-[#9AA8A8]">{people.length} roster entries</div>
         </div>
         <div className="panel-card p-4">
-          <div className="font-mono text-[10px] uppercase text-[#778187]">Resilience Score</div>
+          <div className="font-mono text-[10px] uppercase text-[#9AA8A8]">Resilience Score</div>
           <div className="mt-1 font-display text-lg font-bold text-[#5F9990]">
             {ev.resilience_score !== null ? `${ev.resilience_score.toFixed(1)} / 100` : '—'}
           </div>
-          <div className="text-xs text-[#778187]">{ev.resource_count} resources · {ev.activity_count} activities</div>
+          <div className="text-xs text-[#9AA8A8]">{ev.resource_count} resources · {ev.activity_count} activities</div>
         </div>
       </div>
 
@@ -150,7 +150,7 @@ export const EventDetailsPage: React.FC = () => {
 
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="border-b border-[#778187]/25 font-mono uppercase text-[#778187]">
+            <thead className="border-b border-white/[0.08] font-mono uppercase text-[#9AA8A8]">
               <tr>
                 <th className="py-2 pr-3">Name</th>
                 <th className="py-2 pr-3">Role</th>
@@ -160,30 +160,30 @@ export const EventDetailsPage: React.FC = () => {
                 <th className="py-2 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#778187]/15">
+            <tbody className="divide-y divide-white/[0.06]">
               {people.map((p) => (
-                <tr key={p.id} className="hover:bg-[#15191B]/60">
+                <tr key={p.id} className="hover:bg-[#111719]/60">
                   <td className="py-2.5 pr-3">
                     <div className="font-medium text-[#F0EDE5]">{p.name}</div>
-                    <div className="text-[11px] text-[#778187]">{p.email}</div>
+                    <div className="text-[11px] text-[#9AA8A8]">{p.email}</div>
                   </td>
                   <td className="py-2.5 pr-3"><StatusBadge label={p.role} tone="standby" dot={false} /></td>
-                  <td className="py-2.5 pr-3 text-[#778187]">{p.team_name || '—'}</td>
-                  <td className="py-2.5 pr-3 text-[#778187]">{p.assigned_room || '—'}</td>
+                  <td className="py-2.5 pr-3 text-[#9AA8A8]">{p.team_name || '—'}</td>
+                  <td className="py-2.5 pr-3 text-[#9AA8A8]">{p.assigned_room || '—'}</td>
                   <td className="py-2.5 pr-3">
                     <button
                       type="button"
                       onClick={() => toggleCheckin.mutate({ pid: p.id, checked: !p.checked_in })}
                       className="inline-flex items-center gap-1"
                     >
-                      <CheckCircle2 className={`h-4 w-4 ${p.checked_in ? 'text-[#5F9990]' : 'text-[#778187]/40'}`} />
-                      <span className={p.checked_in ? 'text-[#5F9990]' : 'text-[#778187]'}>
+                      <CheckCircle2 className={`h-4 w-4 ${p.checked_in ? 'text-[#5F9990]' : 'text-[#9AA8A8]/40'}`} />
+                      <span className={p.checked_in ? 'text-[#5F9990]' : 'text-[#9AA8A8]'}>
                         {p.checked_in ? 'Checked in' : 'Pending'}
                       </span>
                     </button>
                   </td>
                   <td className="py-2.5 text-right">
-                    <button type="button" onClick={() => delPerson.mutate(p.id)} className="text-[#778187] hover:text-[#D94B45]">
+                    <button type="button" onClick={() => delPerson.mutate(p.id)} className="text-[#9AA8A8] hover:text-[#D94B45]">
                       <Trash2 className="h-4 w-4 inline" />
                     </button>
                   </td>
@@ -191,7 +191,7 @@ export const EventDetailsPage: React.FC = () => {
               ))}
               {people.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="py-6 text-center text-[#778187]">No participants added yet.</td>
+                  <td colSpan={6} className="py-6 text-center text-[#9AA8A8]">No participants added yet.</td>
                 </tr>
               )}
             </tbody>
@@ -207,13 +207,13 @@ export const EventDetailsPage: React.FC = () => {
         </div>
         <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
           {(actsQ.data || []).map((a) => (
-            <div key={a.id} className="rounded-lg border border-[#778187]/20 bg-[#15191B] p-3 text-xs">
+            <div key={a.id} className="rounded-lg border border-white/[0.08] bg-[#111719] p-3 text-xs">
               <div className="flex items-start justify-between gap-2">
                 <span className="font-medium text-[#F0EDE5]">{a.name}</span>
                 <StatusBadge label={a.priority} tone={a.priority} dot={false} />
               </div>
               <div className="mt-1 font-mono text-[11px] text-[#5F9990]">{a.start_time} – {a.end_time}</div>
-              <div className="mt-0.5 text-[#778187]">{a.room} · {a.expected_attendance} pax</div>
+              <div className="mt-0.5 text-[#9AA8A8]">{a.room} · {a.expected_attendance} pax</div>
             </div>
           ))}
         </div>

@@ -76,7 +76,7 @@ export const LandingPage: React.FC = () => {
   };
 
   const nodeColor = (n: (typeof PREVIEW_NODES)[number]) => {
-    if (simMode === 'normal') return n.id === 'gen' ? '#778187' : '#5F9990';
+    if (simMode === 'normal') return n.id === 'gen' ? '#9AA8A8' : '#5F9990';
     if (n.id === simMode) return '#D94B45';
     if (n.affectedBy.includes(simMode)) return n.kind === 'room' ? '#F26A38' : '#E8B84D';
     if (simMode === 'power' && n.id === 'gen') return '#F26A38';
@@ -84,12 +84,12 @@ export const LandingPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#15191B] text-[#F0EDE5]">
+    <div className="min-h-screen bg-[#111719] text-[#F0EDE5]">
       {/* Top Navbar */}
-      <header className="sticky top-0 z-30 border-b border-[#778187]/20 bg-[#15191B]/90 backdrop-blur">
+      <header className="sticky top-0 z-30 border-b border-white/[0.08] bg-[#111719]/90 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
           <BrandLogo />
-          <nav className="hidden items-center gap-6 text-sm text-[#778187] md:flex">
+          <nav className="hidden items-center gap-6 text-sm text-[#9AA8A8] md:flex">
             <a href="#capabilities" className="hover:text-[#F0EDE5] transition-colors">Capabilities</a>
             <a href="#workflow" className="hover:text-[#F0EDE5] transition-colors">How It Works</a>
             <Link to="/about" className="hover:text-[#F0EDE5] transition-colors">About</Link>
@@ -108,7 +108,7 @@ export const LandingPage: React.FC = () => {
       </header>
 
       {/* Hero Section */}
-      <section className="blueprint-grid relative overflow-hidden border-b border-[#778187]/20">
+      <section className="blueprint-grid relative overflow-hidden border-b border-white/[0.08]">
         <div className="pointer-events-none absolute -top-32 right-0 h-96 w-96 rounded-full bg-[#F26A38]/10 blur-3xl" />
         <div className="pointer-events-none absolute bottom-0 left-0 h-80 w-80 rounded-full bg-[#5F9990]/10 blur-3xl" />
 
@@ -127,7 +127,7 @@ export const LandingPage: React.FC = () => {
               Prepare for the Unexpected.{' '}
               <span className="text-[#F26A38]">Protect Every Event.</span>
             </h1>
-            <p className="mt-5 max-w-xl text-base leading-relaxed text-[#778187] sm:text-lg">
+            <p className="mt-5 max-w-xl text-base leading-relaxed text-[#9AA8A8] sm:text-lg">
               Build your event&apos;s digital twin, simulate operational disruptions, discover hidden
               vulnerabilities, and generate intelligent recovery plans before failures happen.
             </p>
@@ -148,18 +148,18 @@ export const LandingPage: React.FC = () => {
                 </Button>
               </Link>
             </div>
-            <div className="mt-8 grid grid-cols-3 gap-4 border-t border-[#778187]/20 pt-6 font-mono">
+            <div className="mt-8 grid grid-cols-3 gap-4 border-t border-white/[0.08] pt-6 font-mono">
               <div>
                 <div className="text-xl font-bold text-[#F0EDE5]">3D Twin</div>
-                <div className="text-[11px] uppercase tracking-wider text-[#778187]">Multi-floor venue</div>
+                <div className="text-[11px] uppercase tracking-wider text-[#9AA8A8]">Multi-floor venue</div>
               </div>
               <div>
                 <div className="text-xl font-bold text-[#5F9990]">6 Engines</div>
-                <div className="text-[11px] uppercase tracking-wider text-[#778187]">Deterministic core</div>
+                <div className="text-[11px] uppercase tracking-wider text-[#9AA8A8]">Deterministic core</div>
               </div>
               <div>
                 <div className="text-xl font-bold text-[#F26A38]">Real-Time</div>
-                <div className="text-[11px] uppercase tracking-wider text-[#778187]">Cascade analysis</div>
+                <div className="text-[11px] uppercase tracking-wider text-[#9AA8A8]">Cascade analysis</div>
               </div>
             </div>
           </motion.div>
@@ -172,12 +172,12 @@ export const LandingPage: React.FC = () => {
             className="lg:col-span-6"
           >
             <div className="panel-card overflow-hidden p-4 shadow-panel">
-              <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[#778187]/20 pb-3">
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] pb-3">
                 <div>
                   <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#F26A38]">
                     Interactive Preview · Dependency Schematic
                   </div>
-                  <div className="text-xs text-[#778187]">Click a fault trigger to observe cascading propagation</div>
+                  <div className="text-xs text-[#9AA8A8]">Click a fault trigger to observe cascading propagation</div>
                 </div>
                 <div className="flex flex-wrap gap-1.5">
                   {(
@@ -195,7 +195,7 @@ export const LandingPage: React.FC = () => {
                       className={`rounded-md border px-2 py-1 font-mono text-[10px] uppercase tracking-wider transition-colors ${
                         simMode === key
                           ? 'border-[#F26A38] bg-[#F26A38]/20 text-[#F0EDE5]'
-                          : 'border-[#778187]/30 bg-[#15191B] text-[#778187] hover:text-[#F0EDE5]'
+                          : 'border-white/[0.1] bg-[#111719] text-[#9AA8A8] hover:text-[#F0EDE5]'
                       }`}
                     >
                       {label}
@@ -204,7 +204,7 @@ export const LandingPage: React.FC = () => {
                 </div>
               </div>
 
-              <svg viewBox="0 0 540 380" className="w-full h-auto rounded-lg bg-[#15191B] border border-[#778187]/15">
+              <svg viewBox="0 0 540 380" className="w-full h-auto rounded-lg bg-[#111719] border border-[#9AA8A8]/15">
                 {PREVIEW_EDGES.map(([s, t, modes]) => {
                   const a = PREVIEW_NODES.find((n) => n.id === s)!;
                   const b = PREVIEW_NODES.find((n) => n.id === t)!;
@@ -231,7 +231,7 @@ export const LandingPage: React.FC = () => {
                         width={112}
                         height={44}
                         rx={8}
-                        fill="#202629"
+                        fill="#20292C"
                         stroke={c}
                         strokeWidth={simMode !== 'normal' && node.id === simMode ? 2.5 : 1.4}
                       />
@@ -251,7 +251,7 @@ export const LandingPage: React.FC = () => {
                 })}
               </svg>
 
-              <div className="mt-3 flex items-center justify-between text-[11px] font-mono text-[#778187]">
+              <div className="mt-3 flex items-center justify-between text-[11px] font-mono text-[#9AA8A8]">
                 <span>
                   STATUS:{' '}
                   <strong style={{ color: simMode === 'normal' ? '#5F9990' : '#D94B45' }}>
@@ -289,7 +289,7 @@ export const LandingPage: React.FC = () => {
                   <Icon className="h-5 w-5" />
                 </div>
                 <h3 className="font-display text-lg font-semibold text-[#F0EDE5]">{item.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-[#778187]">{item.desc}</p>
+                <p className="mt-2 text-sm leading-relaxed text-[#9AA8A8]">{item.desc}</p>
               </div>
             );
           })}
@@ -297,7 +297,7 @@ export const LandingPage: React.FC = () => {
       </section>
 
       {/* Workflow */}
-      <section id="workflow" className="border-t border-[#778187]/20 bg-[#202629]/40">
+      <section id="workflow" className="border-t border-white/[0.08] bg-[#20292C]/40">
         <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
           <div className="mb-10 font-mono text-[11px] uppercase tracking-[0.2em] text-[#5F9990]">Operational Loop</div>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
@@ -308,7 +308,7 @@ export const LandingPage: React.FC = () => {
               </div>
             ))}
           </div>
-          <div className="mt-12 flex flex-col items-start justify-between gap-4 rounded-2xl border border-[#F26A38]/35 bg-[#15191B] p-8 sm:flex-row sm:items-center">
+          <div className="mt-12 flex flex-col items-start justify-between gap-4 rounded-2xl border border-[#F26A38]/35 bg-[#111719] p-8 sm:flex-row sm:items-center">
             <div>
               <div className="flex items-center gap-2 font-mono text-xs uppercase tracking-widest text-[#5F9990]">
                 <ShieldCheck className="h-4 w-4" />
@@ -317,7 +317,7 @@ export const LandingPage: React.FC = () => {
               <h3 className="mt-2 font-display text-2xl font-bold text-[#F0EDE5]">
                 Stress-test TECHFEST 2027 right now
               </h3>
-              <p className="mt-1 text-sm text-[#778187]">
+              <p className="mt-1 text-sm text-[#9AA8A8]">
                 Demo dataset is fictional and pre-loaded with 19 resources, 9 activities, 2 floors and 9 failure presets.
               </p>
             </div>
@@ -329,7 +329,7 @@ export const LandingPage: React.FC = () => {
         </div>
       </section>
 
-      <footer className="border-t border-[#778187]/20 py-8 text-center text-xs text-[#778187]">
+      <footer className="border-t border-white/[0.08] py-8 text-center text-xs text-[#9AA8A8]">
         EVENTSHIELD · Intelligent Event Resilience Platform · Deterministic calculations are planning aids, not certified safety predictions.
       </footer>
     </div>

@@ -58,7 +58,7 @@ export const EventsPage: React.FC = () => {
       />
 
       <div className="relative max-w-sm">
-        <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-[#778187]" />
+        <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-[#9AA8A8]" />
         <input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
@@ -92,30 +92,30 @@ export const EventsPage: React.FC = () => {
                   </div>
                   <StatusBadge label={ev.status} tone={ev.status === 'active' ? 'operational' : ev.status === 'draft' ? 'standby' : 'operational'} />
                 </div>
-                <p className="mt-2 line-clamp-2 text-xs text-[#778187]">{ev.description || 'No description provided.'}</p>
+                <p className="mt-2 line-clamp-2 text-xs text-[#9AA8A8]">{ev.description || 'No description provided.'}</p>
 
-                <div className="mt-4 grid grid-cols-3 gap-2 rounded-lg border border-[#778187]/20 bg-[#15191B] p-2.5 text-center font-mono text-[11px]">
+                <div className="mt-4 grid grid-cols-3 gap-2 rounded-lg border border-white/[0.08] bg-[#111719] p-2.5 text-center font-mono text-[11px]">
                   <div>
                     <div className="text-[#F0EDE5] font-semibold">{ev.expected_participants}</div>
-                    <div className="text-[10px] text-[#778187]">Guests</div>
+                    <div className="text-[10px] text-[#9AA8A8]">Guests</div>
                   </div>
                   <div>
                     <div className="text-[#F0EDE5] font-semibold">{ev.resource_count}</div>
-                    <div className="text-[10px] text-[#778187]">Resources</div>
+                    <div className="text-[10px] text-[#9AA8A8]">Resources</div>
                   </div>
                   <div>
                     <div className="text-[#5F9990] font-semibold">
                       {ev.resilience_score !== null ? ev.resilience_score.toFixed(0) : '—'}
                     </div>
-                    <div className="text-[10px] text-[#778187]">Score</div>
+                    <div className="text-[10px] text-[#9AA8A8]">Score</div>
                   </div>
                 </div>
-                <div className="mt-3 text-xs text-[#778187]">
+                <div className="mt-3 text-xs text-[#9AA8A8]">
                   {formatDate(ev.event_date)} · {ev.start_time}–{ev.end_time} · {ev.venue_name || 'TBD'}
                 </div>
               </div>
 
-              <div className="mt-4 flex items-center justify-between gap-2 border-t border-[#778187]/20 pt-3">
+              <div className="mt-4 flex items-center justify-between gap-2 border-t border-white/[0.08] pt-3">
                 <Button
                   size="sm"
                   onClick={() => {

@@ -75,21 +75,21 @@ const ScheduleInner: React.FC<{ eventId: number; eventName: string }> = ({ event
 
       {/* View Toggle */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex rounded-lg border border-[#778187]/30 bg-[#202629] p-1">
+        <div className="inline-flex rounded-lg border border-white/[0.1] bg-[#20292C] p-1">
           {(['original', 'disrupted', 'revised'] as const).map((tab) => (
             <button
               key={tab}
               type="button"
               onClick={() => setView(tab)}
               className={`rounded-md px-3 py-1.5 font-mono text-xs uppercase transition-colors ${
-                view === tab ? 'bg-[#F26A38] text-[#15191B] font-semibold' : 'text-[#778187] hover:text-[#F0EDE5]'
+                view === tab ? 'bg-[#F26A38] text-[#111719] font-semibold' : 'text-[#9AA8A8] hover:text-[#F0EDE5]'
               }`}
             >
               {tab}
             </button>
           ))}
         </div>
-        <div className="flex gap-2 font-mono text-[11px] text-[#778187]">
+        <div className="flex gap-2 font-mono text-[11px] text-[#9AA8A8]">
           <StatusBadge label={`Relocated: ${schedule.counts.relocate}`} tone="recovery" dot={false} />
           <StatusBadge label={`Rescheduled: ${schedule.counts.reschedule}`} tone="warning" dot={false} />
           <StatusBadge label={`Unresolved: ${schedule.counts.unresolved}`} tone={schedule.counts.unresolved > 0 ? 'failed' : 'operational'} dot={false} />
@@ -99,7 +99,7 @@ const ScheduleInner: React.FC<{ eventId: number; eventName: string }> = ({ event
       {/* Timetable */}
       <div className="panel-card overflow-x-auto p-5">
         <table className="w-full text-left text-xs">
-          <thead className="border-b border-[#778187]/25 font-mono uppercase text-[#778187]">
+          <thead className="border-b border-white/[0.08] font-mono uppercase text-[#9AA8A8]">
             <tr>
               <th className="py-2 pr-3">Time</th>
               <th className="py-2 pr-3">Activity</th>
@@ -110,13 +110,13 @@ const ScheduleInner: React.FC<{ eventId: number; eventName: string }> = ({ event
               <th className="py-2 text-right">Remove</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#778187]/15">
+          <tbody className="divide-y divide-white/[0.06]">
             {rows.map((r) => (
-              <tr key={`${r.activity_id}-${view}`} className="hover:bg-[#15191B]/60">
+              <tr key={`${r.activity_id}-${view}`} className="hover:bg-[#111719]/60">
                 <td className="py-2.5 pr-3 font-mono text-[#5F9990] whitespace-nowrap">{r.start_time} – {r.end_time}</td>
                 <td className="py-2.5 pr-3 font-medium text-[#F0EDE5]">{r.name}</td>
                 <td className="py-2.5 pr-3 text-[#F0EDE5]/90">{r.room}</td>
-                <td className="py-2.5 pr-3 font-mono text-[#778187]">{r.expected_attendance}</td>
+                <td className="py-2.5 pr-3 font-mono text-[#9AA8A8]">{r.expected_attendance}</td>
                 <td className="py-2.5 pr-3"><StatusBadge label={r.priority} tone={r.priority} dot={false} /></td>
                 <td className="py-2.5 pr-3">
                   <StatusBadge
@@ -131,7 +131,7 @@ const ScheduleInner: React.FC<{ eventId: number; eventName: string }> = ({ event
                 </td>
                 <td className="py-2.5 text-right">
                   {actsQ.data?.some((a) => a.id === r.activity_id) && (
-                    <button type="button" onClick={() => delAct.mutate(r.activity_id)} className="text-[#778187] hover:text-[#D94B45]">
+                    <button type="button" onClick={() => delAct.mutate(r.activity_id)} className="text-[#9AA8A8] hover:text-[#D94B45]">
                       <Trash2 className="h-4 w-4 inline" />
                     </button>
                   )}
@@ -150,15 +150,15 @@ const ScheduleInner: React.FC<{ eventId: number; eventName: string }> = ({ event
             Schedule Adjustment Reasons
           </h2>
           {schedule.changes.filter((c) => c.change_type !== 'unchanged').map((c) => (
-            <div key={c.activity_id} className="rounded-lg border border-[#778187]/20 bg-[#15191B] p-3 text-xs">
+            <div key={c.activity_id} className="rounded-lg border border-white/[0.08] bg-[#111719] p-3 text-xs">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-semibold text-[#F0EDE5]">{c.name}</span>
                 <StatusBadge label={`${c.change_type} (+${c.delay_minutes}m)`} tone={c.change_type === 'unresolved' ? 'failed' : 'recovery'} />
               </div>
-              <div className="mt-1 font-mono text-[11px] text-[#778187]">
+              <div className="mt-1 font-mono text-[11px] text-[#9AA8A8]">
                 {c.original.room} ({c.original.start_time}) → <span className="text-[#5F9990]">{c.revised.room} ({c.revised.start_time}–{c.revised.end_time})</span>
               </div>
-              <p className="mt-1 text-[#778187]">{c.reason}</p>
+              <p className="mt-1 text-[#9AA8A8]">{c.reason}</p>
             </div>
           ))}
         </div>
