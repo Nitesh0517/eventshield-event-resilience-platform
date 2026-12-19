@@ -7,7 +7,8 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 Category = Literal[
     "infrastructure", "electricity", "internet", "water", "food",
-    "equipment", "staff", "transportation", "rooms", "emergency",
+    "furniture", "equipment", "staff", "mentors", "judges",
+    "volunteers", "transportation", "rooms", "emergency",
 ]
 Status = Literal["operational", "standby", "degraded", "failed"]
 Priority = Literal["critical", "high", "medium", "low"]
@@ -17,9 +18,11 @@ NodeType = Literal["resource", "activity"]
 class ResourceBase(BaseModel):
     name: str = Field(min_length=2, max_length=160)
     category: Category = "infrastructure"
+    description: str = Field(default="", max_length=1000)
     unit: str = Field(default="unit", max_length=40)
     available_quantity: float = Field(default=0, ge=0, le=1e9)
     required_quantity: float = Field(default=0, ge=0, le=1e9)
+    allocated_quantity: float = Field(default=0, ge=0, le=1e9)
     status: Status = "operational"
     priority: Priority = "high"
     location: str = Field(default="", max_length=160)
@@ -43,9 +46,11 @@ class ResourceCreate(ResourceBase):
 class ResourceUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=2, max_length=160)
     category: Category | None = None
+    description: str | None = Field(default=None, max_length=1000)
     unit: str | None = Field(default=None, max_length=40)
     available_quantity: float | None = Field(default=None, ge=0, le=1e9)
     required_quantity: float | None = Field(default=None, ge=0, le=1e9)
+    allocated_quantity: float | None = Field(default=None, ge=0, le=1e9)
     status: Status | None = None
     priority: Priority | None = None
     location: str | None = Field(default=None, max_length=160)

@@ -11,14 +11,19 @@ from fastapi.responses import JSONResponse
 from . import __version__
 from .config import settings
 from .database import Base, SessionLocal, engine
-from .routers import analytics, auth, events, resources, simulations
+from .routers import ai, analytics, auth, events, resources, simulations, venue
 from .seed import seed_if_enabled
+from .services.ai_engine import get_ai_status
 
 logger = logging.getLogger("eventshield")
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
+    if settings.is_production and settings.is_default_secret:
+        raise RuntimeError(
+            "EVENTSHIELD_SECRET_KEY must be set to a random string of at least 32 characters in production."
+        )
     Base.metadata.create_all(bind=engine)
     if settings.seed_demo:
         db = SessionLocal()
@@ -27,7 +32,7 @@ async def lifespan(_: FastAPI):
         finally:
             db.close()
     if settings.is_default_secret:
-        logger.warning("EVENTSHIELD_SECRET_KEY is using the development default. Set a random secret in production.")
+        logger.warning("EVENTSHIELD_SECRET_KEY is using a development default. Set a 32+ char random secret in production.")
     yield
 
 
@@ -36,9 +41,9 @@ app = FastAPI(
     version=__version__,
     description=(
         "Intelligent Event Resilience and Failure Simulation Platform. "
-        "Models event resources and activities as a dependency graph, simulates cascading failures, "
-        "predicts resource gaps, reschedules activities and proposes recovery plans. "
-        "All demo data is fictional and all results are planning aids, not certified safety predictions."
+        "Models event venues, resources and activities as a digital twin and dependency graph, "
+        "simulates cascading failures, runs automated stress tests, reschedules activities, "
+        "proposes recovery plans and offers optional Gemini AI explanations."
     ),
     lifespan=lifespan,
 )
@@ -66,6 +71,7 @@ def health() -> dict:
         "version": __version__,
         "demo_seeded": settings.seed_demo,
         "engine": "deterministic",
+        "ai": get_ai_status()["mode"],
     }
 
 
@@ -74,3 +80,5 @@ app.include_router(events.router)
 app.include_router(resources.router)
 app.include_router(simulations.router)
 app.include_router(analytics.router)
+app.include_router(venue.router)
+app.include_router(ai.router)

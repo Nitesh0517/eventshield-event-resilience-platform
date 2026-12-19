@@ -1,4 +1,4 @@
-"""Router exports."""
-from . import analytics, auth, events, resources, simulations
+"""API router exports."""
+from . import ai, analytics, auth, events, resources, simulations, venue
 
-__all__ = ["analytics", "auth", "events", "resources", "simulations"]
+__all__ = ["ai", "analytics", "auth", "events", "resources", "simulations", "venue"]

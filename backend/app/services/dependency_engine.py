@@ -2,7 +2,7 @@
 
 Models event resources and activities as a directed graph. An edge source -> target
 means "target depends on source": when the source fails, the target is affected.
-Uses NetworkX for traversal and structural analysis.
+Uses NetworkX for traversal, cycle detection, critical paths and structural analysis.
 """
 from __future__ import annotations
 
@@ -81,11 +81,14 @@ def propagate_impact(graph: nx.DiGraph, initial: dict[str, float]) -> dict[str, 
     """Propagate failure impact along directed edges.
 
     Impact of a downstream node = max over paths of (upstream impact x edge strength).
-    The result is deterministic and reproducible for a given graph and input.
+    The result is deterministic and converges even when cycles exist.
     """
     impact: dict[str, float] = {node: clamp(value) for node, value in initial.items() if value > 0}
     queue: deque[str] = deque(impact.keys())
-    while queue:
+    max_steps = max(100, graph.number_of_nodes() * max(1, graph.number_of_edges()) * 4)
+    steps = 0
+    while queue and steps < max_steps:
+        steps += 1
         source = queue.popleft()
         source_impact = impact.get(source, 0.0)
         for target in graph.successors(source):
@@ -98,17 +101,50 @@ def propagate_impact(graph: nx.DiGraph, initial: dict[str, float]) -> dict[str, 
 
 
 def _graph_payload(graph: nx.DiGraph) -> dict[str, list[dict[str, Any]]]:
-    nodes = []
-    for node_id, data in graph.nodes(data=True):
-        nodes.append({"node_id": node_id, **data})
-    edges = []
-    for source, target, data in graph.edges(data=True):
-        edges.append({"source": source, "target": target, **data})
+    nodes = [{"node_id": node_id, **data} for node_id, data in graph.nodes(data=True)]
+    edges = [{"source": source, "target": target, **data} for source, target, data in graph.edges(data=True)]
     return {"nodes": nodes, "edges": edges}
 
 
+def _find_critical_paths(graph: nx.DiGraph, top_roots: list[str], limit: int = 8) -> list[dict[str, Any]]:
+    """Find strongest cascading paths starting from top critical resource nodes."""
+    paths: list[dict[str, Any]] = []
+    for root in top_roots[:5]:
+        if root not in graph:
+            continue
+        best: dict[str, tuple[float, list[str]]] = {root: (1.0, [root])}
+        queue: deque[tuple[str, float, list[str]]] = deque([(root, 1.0, [root])])
+        while queue:
+            curr, strength, path = queue.popleft()
+            if len(path) >= 5:
+                continue
+            for nxt in graph.successors(curr):
+                if nxt in path:
+                    continue
+                edge_strength = float(graph[curr][nxt].get("strength", 1.0))
+                cand_strength = round2(strength * edge_strength)
+                prev = best.get(nxt)
+                if prev is None or cand_strength > prev[0] + 1e-6:
+                    next_path = path + [nxt]
+                    best[nxt] = (cand_strength, next_path)
+                    queue.append((nxt, cand_strength, next_path))
+        for target, (strength, path) in best.items():
+            if len(path) >= 3 and graph.nodes[target]["kind"] == "activity":
+                paths.append(
+                    {
+                        "nodes": path,
+                        "names": [graph.nodes[n]["name"] for n in path],
+                        "strength": strength,
+                        "length": len(path),
+                        "target_priority": graph.nodes[target]["priority"],
+                    }
+                )
+    paths.sort(key=lambda p: (p["strength"] * priority_weight(p["target_priority"]), p["length"]), reverse=True)
+    return paths[:limit]
+
+
 def analyze_dependencies(resources: list[Any], activities: list[Any], dependencies: list[Any]) -> dict[str, Any]:
-    """Return graph payload plus critical dependency analysis."""
+    """Return graph payload plus critical dependency analysis, cycles and cascading paths."""
     graph = build_graph(resources, activities, dependencies)
     activity_nodes = [n for n, d in graph.nodes(data=True) if d["kind"] == "activity"]
     resource_nodes = [n for n, d in graph.nodes(data=True) if d["kind"] == "resource"]
@@ -125,8 +161,6 @@ def analyze_dependencies(resources: list[Any], activities: list[Any], dependenci
         reached_activities = [n for n in reachable if graph.nodes[n]["kind"] == "activity"]
         reached_resources = [n for n in reachable if graph.nodes[n]["kind"] == "resource"]
         affected_weight = sum(priority_weight(graph.nodes[a]["priority"]) for a in reached_activities)
-        # A resource is the sole same-category provider for an activity when no other
-        # resource of the same category is an ancestor of that activity.
         sole_provider_for = []
         for activity_node in reached_activities:
             same_category_ancestors = {
@@ -142,6 +176,7 @@ def analyze_dependencies(resources: list[Any], activities: list[Any], dependenci
         exposure = round2(100 * affected_weight / total_activity_weight)
         entry = {
             "resource_id": data["node_id"],
+            "node_id": node,
             "name": data["name"],
             "category": data["category"],
             "priority": data["priority"],
@@ -155,6 +190,7 @@ def analyze_dependencies(resources: list[Any], activities: list[Any], dependenci
             single_points.append(
                 {
                     "resource_id": data["node_id"],
+                    "node_id": node,
                     "name": data["name"],
                     "category": data["category"],
                     "priority": data["priority"],
@@ -190,7 +226,15 @@ def analyze_dependencies(resources: list[Any], activities: list[Any], dependenci
     for edge in critical_edges:
         edge["criticality"] = round2(edge["strength"] * edge["activity_weight"])
 
-    total_edges = graph.number_of_edges()
+    raw_cycles = []
+    for idx, cyc in enumerate(nx.simple_cycles(graph)):
+        if idx >= 20:
+            break
+        raw_cycles.append({"nodes": cyc, "names": [graph.nodes[n]["name"] for n in cyc]})
+
+    top_roots = [c["node_id"] for c in critical_resources[:5]]
+    critical_paths = _find_critical_paths(graph, top_roots)
+
     orphan_activities = [graph.nodes[a]["name"] for a in activity_nodes if graph.in_degree(a) == 0]
     unlinked_resources = [
         graph.nodes[r]["name"]
@@ -203,8 +247,12 @@ def analyze_dependencies(resources: list[Any], activities: list[Any], dependenci
         "counts": {
             "resources": len(resource_nodes),
             "activities": len(activity_nodes),
-            "edges": total_edges,
+            "edges": graph.number_of_edges(),
+            "cycles": len(raw_cycles),
         },
+        "has_cycles": bool(raw_cycles),
+        "cycles": raw_cycles,
+        "critical_paths": critical_paths,
         "critical_resources": critical_resources,
         "single_points_of_failure": single_points,
         "critical_dependencies": critical_edges[:20],
@@ -213,6 +261,7 @@ def analyze_dependencies(resources: list[Any], activities: list[Any], dependenci
         "method": (
             "Exposure = weighted share of activities reachable from a resource "
             "(critical=4, high=3, medium=2, low=1). A single point of failure is a primary resource "
-            "that is the only resource of its category able to serve at least one reachable activity."
+            "that is the only resource of its category able to serve at least one reachable activity. "
+            "Cycles and multi-hop critical paths are computed with NetworkX."
         ),
     }

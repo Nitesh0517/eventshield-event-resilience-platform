@@ -35,17 +35,12 @@ def to_minutes(hhmm: str) -> int:
 
 
 def from_minutes(total: int) -> str:
-    total = max(0, min(total, 24 * 60))
+    total = max(0, min(total, 23 * 60 + 59))
     return f"{total // 60:02d}:{total % 60:02d}"
 
 
 def node_key(kind: str, node_id: int) -> str:
     return f"{kind}:{int(node_id)}"
-
-
-def node_category(kind: str, node_id: int) -> tuple[str, int]:
-    parsed_kind, _, raw_id = str(node_key(kind, node_id)).partition(":")
-    return parsed_kind, int(raw_id)
 
 
 def duration_minutes(start: str, end: str) -> int:

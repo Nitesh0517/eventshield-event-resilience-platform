@@ -37,6 +37,20 @@ def _dep_out(dep: Dependency, names: dict[str, str]) -> dict:
     return data
 
 
+def _get_resource(db: Session, event: Event, resource_id: int) -> Resource:
+    resource = db.get(Resource, resource_id)
+    if resource is None or resource.event_id != event.id:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Resource not found")
+    return resource
+
+
+def _get_activity(db: Session, event: Event, activity_id: int) -> Activity:
+    activity = db.get(Activity, activity_id)
+    if activity is None or activity.event_id != event.id:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Activity not found")
+    return activity
+
+
 # ----------------------------------------------------------------- Resources
 @router.get("/resources", response_model=list[ResourceOut])
 def list_resources(event: Event = Depends(owned_event), db: Session = Depends(get_db)) -> list[Resource]:
@@ -44,10 +58,16 @@ def list_resources(event: Event = Depends(owned_event), db: Session = Depends(ge
     return resources
 
 
+@router.get("/resources/{resource_id}", response_model=ResourceOut)
+def get_resource(resource_id: int, event: Event = Depends(owned_event), db: Session = Depends(get_db)) -> Resource:
+    return _get_resource(db, event, resource_id)
+
+
 @router.post("/resources", status_code=status.HTTP_201_CREATED, response_model=ResourceOut)
 def create_resource(payload: ResourceCreate, event: Event = Depends(owned_event), db: Session = Depends(get_db)) -> Resource:
     data = payload.model_dump()
     data["name"] = clean_text(data["name"], 160)
+    data["description"] = clean_text(data.get("description"), 1000)
     data["location"] = clean_text(data.get("location"), 160)
     data["notes"] = clean_text(data.get("notes"), 1000)
     data["unit"] = clean_text(data.get("unit"), 40) or "unit"
@@ -58,25 +78,18 @@ def create_resource(payload: ResourceCreate, event: Event = Depends(owned_event)
     return resource
 
 
-def _get_resource(db: Session, event: Event, resource_id: int) -> Resource:
-    resource = db.get(Resource, resource_id)
-    if resource is None or resource.event_id != event.id:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Resource not found")
-    return resource
-
-
 @router.patch("/resources/{resource_id}", response_model=ResourceOut)
 def update_resource(resource_id: int, payload: ResourceUpdate, event: Event = Depends(owned_event), db: Session = Depends(get_db)) -> Resource:
     resource = _get_resource(db, event, resource_id)
     updates = payload.model_dump(exclude_unset=True)
-    for key in ("name", "location", "notes", "unit"):
+    for key in ("name", "description", "location", "notes", "unit"):
         if key in updates and updates[key] is not None:
-            updates[key] = clean_text(updates[key], 1000 if key == "notes" else 160)
+            updates[key] = clean_text(updates[key], 1000 if key in ("notes", "description") else 160)
     for key, value in updates.items():
-        if value is not None:
+        if value is not None or key == "backup_for":
             setattr(resource, key, value)
     if resource.is_backup and not resource.backup_for:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="A backup resource must set backup_for")
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="A backup resource must set backup_for")
     if not resource.is_backup:
         resource.backup_for = None
     db.commit()
@@ -102,6 +115,11 @@ def list_activities(event: Event = Depends(owned_event), db: Session = Depends(g
     return [_activity_out(a) for a in activities]
 
 
+@router.get("/activities/{activity_id}", response_model=ActivityOut)
+def get_activity(activity_id: int, event: Event = Depends(owned_event), db: Session = Depends(get_db)) -> dict:
+    return _activity_out(_get_activity(db, event, activity_id))
+
+
 @router.post("/activities", status_code=status.HTTP_201_CREATED, response_model=ActivityOut)
 def create_activity(payload: ActivityCreate, event: Event = Depends(owned_event), db: Session = Depends(get_db)) -> dict:
     data = payload.model_dump()
@@ -115,13 +133,6 @@ def create_activity(payload: ActivityCreate, event: Event = Depends(owned_event)
     return _activity_out(activity)
 
 
-def _get_activity(db: Session, event: Event, activity_id: int) -> Activity:
-    activity = db.get(Activity, activity_id)
-    if activity is None or activity.event_id != event.id:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Activity not found")
-    return activity
-
-
 @router.patch("/activities/{activity_id}", response_model=ActivityOut)
 def update_activity(activity_id: int, payload: ActivityUpdate, event: Event = Depends(owned_event), db: Session = Depends(get_db)) -> dict:
     activity = _get_activity(db, event, activity_id)
@@ -133,7 +144,7 @@ def update_activity(activity_id: int, payload: ActivityUpdate, event: Event = De
         if value is not None:
             setattr(activity, key, value)
     if activity.end_time <= activity.start_time:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Activity end time must be after its start time")
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="Activity end time must be after its start time")
     db.commit()
     db.refresh(activity)
     return _activity_out(activity)
@@ -166,13 +177,13 @@ def create_dependency(payload: DependencyCreate, event: Event = Depends(owned_ev
     source = lookup.get((payload.source_type, payload.source_id))
     target = lookup.get((payload.target_type, payload.target_id))
     if source is None or target is None:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Source or target node does not belong to this event")
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="Source or target node does not belong to this event")
     if payload.source_type == "activity" and payload.target_type == "resource":
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="A resource cannot depend on an activity; reverse the direction")
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="A resource cannot depend on an activity; reverse the direction")
     if payload.source_type == "activity" and payload.target_type == "activity" and payload.dependency_type != "precedes":
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Activity-to-activity links must use dependency_type 'precedes'")
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="Activity-to-activity links must use dependency_type 'precedes'")
     if payload.source_type == "resource" and payload.target_type == "activity" and payload.dependency_type == "precedes":
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Use 'supports' or 'requires' for resource-to-activity links")
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="Use 'supports' or 'requires' for resource-to-activity links")
     for dep in dependencies:
         if (dep.source_type, dep.source_id, dep.target_type, dep.target_id) == (
             payload.source_type, payload.source_id, payload.target_type, payload.target_id

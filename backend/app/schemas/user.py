@@ -25,6 +25,7 @@ class UserLogin(BaseModel):
 class UserUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=2, max_length=120)
     organisation: str | None = Field(default=None, max_length=160)
+    current_password: str | None = Field(default=None, max_length=128)
     new_password: str | None = Field(default=None, min_length=8, max_length=128)
 
 

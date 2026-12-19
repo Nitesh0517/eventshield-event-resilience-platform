@@ -6,6 +6,8 @@ from functools import lru_cache
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+_EPHEMERAL_DEMO_PASSWORD = secrets.token_urlsafe(18)
+
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
@@ -15,6 +17,7 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
+    env: str = "development"  # "development" | "production" | "test"
     secret_key: str = "dev-only-insecure-secret-change-in-production"
     database_url: str = "sqlite:///./eventshield.db"
     access_token_expire_minutes: int = 1440
@@ -22,6 +25,10 @@ class Settings(BaseSettings):
     seed_demo: bool = True
     demo_password: str = ""
     gemini_api_key: str = ""
+    gemini_model: str = "gemini-2.5-flash"
+    upload_dir: str = "./uploads"
+    rate_limit_enabled: bool = True
+    auth_rate_limit_per_minute: int = 30
 
     @property
     def cors_origin_list(self) -> list[str]:
@@ -29,16 +36,21 @@ class Settings(BaseSettings):
 
     @property
     def is_default_secret(self) -> bool:
-        return self.secret_key.startswith("dev-only")
+        return self.secret_key.startswith("dev-only") or len(self.secret_key) < 32
+
+    @property
+    def is_production(self) -> bool:
+        return self.env.strip().lower() == "production"
+
+    @property
+    def ai_configured(self) -> bool:
+        return bool(self.gemini_api_key and self.gemini_api_key.strip())
 
     def effective_demo_password(self) -> str:
-        """Return the configured demo password or a local development default.
-
-        The default is local-only and clearly marked. Never store it in the repo.
-        """
+        """Return the configured demo password or an ephemeral per-process secret."""
         if self.demo_password:
             return self.demo_password
-        return "eventshield-demo"
+        return _EPHEMERAL_DEMO_PASSWORD
 
 
 @lru_cache
@@ -47,5 +59,3 @@ def get_settings() -> Settings:
 
 
 settings = get_settings()
-DEV_DEMO_PASSWORD = settings.effective_demo_password()
-_ = secrets  # keep stdlib import available for token helpers

@@ -12,8 +12,12 @@ RESOURCE_CATEGORIES = [
     "internet",
     "water",
     "food",
+    "furniture",
     "equipment",
     "staff",
+    "mentors",
+    "judges",
+    "volunteers",
     "transportation",
     "rooms",
     "emergency",
@@ -29,9 +33,11 @@ class Resource(Base):
     event_id: Mapped[int] = mapped_column(ForeignKey("events.id", ondelete="CASCADE"), index=True)
     name: Mapped[str] = mapped_column(String(160))
     category: Mapped[str] = mapped_column(String(40), default="infrastructure")
+    description: Mapped[str] = mapped_column(Text, default="")
     unit: Mapped[str] = mapped_column(String(40), default="unit")
     available_quantity: Mapped[float] = mapped_column(Float, default=0)
     required_quantity: Mapped[float] = mapped_column(Float, default=0)
+    allocated_quantity: Mapped[float] = mapped_column(Float, default=0)
     status: Mapped[str] = mapped_column(String(20), default="operational")
     priority: Mapped[str] = mapped_column(String(20), default="high")
     location: Mapped[str] = mapped_column(String(160), default="")

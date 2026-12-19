@@ -4,7 +4,6 @@ from __future__ import annotations
 import re
 
 SAFE_TEXT = re.compile(r"[<>]")
-EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 
 def clean_text(value: str | None, max_length: int = 4000) -> str:
@@ -12,7 +11,3 @@ def clean_text(value: str | None, max_length: int = 4000) -> str:
     if not value:
         return ""
     return SAFE_TEXT.sub("", str(value)).strip()[:max_length]
-
-
-def is_email(value: str | None) -> bool:
-    return bool(value and EMAIL_RE.match(value))

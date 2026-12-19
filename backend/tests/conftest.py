@@ -11,7 +11,7 @@ if TEST_DB.exists():
     TEST_DB.unlink()
 
 os.environ["EVENTSHIELD_DATABASE_URL"] = f"sqlite:///{TEST_DB.as_posix()}"
-os.environ["EVENTSHIELD_SECRET_KEY"] = "test-secret-key-for-pytest-only"
+os.environ["EVENTSHIELD_SECRET_KEY"] = "test-secret-key-for-pytest-only-min-32-bytes-ok"
 os.environ["EVENTSHIELD_SEED_DEMO"] = "true"
 os.environ["EVENTSHIELD_DEMO_PASSWORD"] = "test-demo-password"
 os.environ["EVENTSHIELD_ACCESS_TOKEN_EXPIRE_MINUTES"] = "60"

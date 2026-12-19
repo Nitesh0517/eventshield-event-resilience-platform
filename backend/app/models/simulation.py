@@ -24,6 +24,8 @@ class FailureScenario(Base):
     activated_backup_ids: Mapped[list] = mapped_column(JSON, default=list)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=lambda: datetime.now(timezone.utc))
 
+    event = relationship("Event", back_populates="failure_scenarios")
+
 
 class Simulation(Base):
     """Persisted simulation run with its full result payload."""
@@ -45,3 +47,4 @@ class Simulation(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, default=lambda: datetime.now(timezone.utc))
 
     event = relationship("Event", back_populates="simulations")
+    recovery_plans = relationship("RecoveryPlan", back_populates="simulation")
