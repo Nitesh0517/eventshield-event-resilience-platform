@@ -4,7 +4,7 @@ EVENTSHIELD integrates Google's official `google-genai` Python SDK in `backend/a
 
 ## Configuration
 - Environment variable: `EVENTSHIELD_GEMINI_API_KEY`
-- Optional model override: `EVENTSHIELD_GEMINI_MODEL` (default: `gemini-2.5-flash`)
+- Optional model override: `EVENTSHIELD_GEMINI_MODEL` (default: `gemini-3.5-flash-lite`)
 
 ## Capabilities
 - Natural-language event requirement extraction (Pydantic-validated `ParsedEventDraft`)

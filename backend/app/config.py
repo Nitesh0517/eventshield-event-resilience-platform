@@ -25,7 +25,7 @@ class Settings(BaseSettings):
     seed_demo: bool = True
     demo_password: str = ""
     gemini_api_key: str = ""
-    gemini_model: str = "gemini-2.5-flash"
+    gemini_model: str = "gemini-3.5-flash-lite"
     upload_dir: str = "./uploads"
     rate_limit_enabled: bool = True
     auth_rate_limit_per_minute: int = 30

@@ -49,7 +49,7 @@ export const SettingsPage: React.FC = () => {
         </div>
         <p className="text-xs text-[#778187]">{aiQ.data?.message || 'Checking AI availability…'}</p>
         <div className="rounded-lg bg-[#15191B] p-3 text-xs font-mono text-[#F0EDE5]">
-          Env Variable: <span className="text-[#F26A38]">EVENTSHIELD_GEMINI_API_KEY</span> · Model: <span className="text-[#5F9990]">{aiQ.data?.model || 'gemini-2.5-flash'}</span>
+          Env Variable: <span className="text-[#F26A38]">EVENTSHIELD_GEMINI_API_KEY</span> · Model: <span className="text-[#5F9990]">{aiQ.data?.model || 'gemini-3.5-flash-lite'}</span>
         </div>
       </div>
 
